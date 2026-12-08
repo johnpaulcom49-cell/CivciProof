@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# CivicProof is a testnet-only prototype.

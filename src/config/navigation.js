@@ -1,0 +1,96 @@
+import {
+  CirclePlus,
+  Compass,
+  HandCoins,
+  LayoutDashboard,
+  ReceiptText,
+  Settings2,
+  ShieldCheck,
+} from 'lucide-react'
+
+export const navigationGroups = [
+  {
+    label: 'Overview',
+    items: [
+      {
+        label: 'Dashboard',
+        to: '/',
+        icon: LayoutDashboard,
+        end: true,
+        description: 'Platform overview and live testnet status',
+      },
+      {
+        label: 'Discover projects',
+        to: '/projects',
+        icon: Compass,
+        description: 'Browse community infrastructure proposals',
+      },
+    ],
+  },
+  {
+    label: 'Participate',
+    items: [
+      {
+        label: 'Create project',
+        to: '/create-project',
+        icon: CirclePlus,
+        protected: true,
+        description: 'Publish a project and define its verification plan',
+      },
+      {
+        label: 'My contributions',
+        to: '/contributions',
+        icon: HandCoins,
+        protected: true,
+        description: 'Track tUSD8 contributions made from your wallet',
+      },
+      {
+        label: 'Verification centre',
+        to: '/verification',
+        icon: ShieldCheck,
+        protected: true,
+        description: 'Review evidence and confirm project milestones',
+      },
+    ],
+  },
+  {
+    label: 'Records',
+    items: [
+      {
+        label: 'Transaction history',
+        to: '/transactions',
+        icon: ReceiptText,
+        protected: true,
+        description: 'Real on-chain activity for your connected wallet',
+      },
+      {
+        label: 'Settings',
+        to: '/settings',
+        icon: Settings2,
+        description: 'Network configuration and wallet preferences',
+      },
+    ],
+  },
+]
+
+export const flatNavigation = navigationGroups.flatMap((group) => group.items)
+
+export function getPageMeta(pathname) {
+  if (pathname.startsWith('/projects/')) {
+    return {
+      label: 'Project details',
+      description: 'Project overview, funding and verification state',
+    }
+  }
+
+  const match = flatNavigation.find((item) =>
+    item.end ? pathname === item.to : pathname.startsWith(item.to),
+  )
+
+  return (
+    match || {
+      label: 'Page',
+      description: 'CivicProof workspace',
+    }
+  )
+}
