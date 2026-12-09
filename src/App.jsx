@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
+import { MotionConfig } from 'framer-motion'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 import { Spinner } from '@/components/common/Spinner'
@@ -46,53 +47,55 @@ function withSuspense(element) {
 export function App() {
   return (
     <ErrorBoundary>
-      <NotificationProvider>
-        <WalletProvider>
-          <NetworkProvider>
-            <BrowserRouter>
-              <ScrollToTop />
-              <Routes>
-                <Route element={<AppLayout />}>
-                  <Route index element={withSuspense(<Dashboard />)} />
-                  <Route
-                    path="projects"
-                    element={withSuspense(<DiscoverProjects />)}
-                  />
-                  <Route
-                    path="projects/:projectId"
-                    element={withSuspense(<ProjectDetails />)}
-                  />
+      <MotionConfig reducedMotion="user">
+        <NotificationProvider>
+          <WalletProvider>
+            <NetworkProvider>
+              <BrowserRouter>
+                <ScrollToTop />
+                <Routes>
+                  <Route element={<AppLayout />}>
+                    <Route index element={withSuspense(<Dashboard />)} />
+                    <Route
+                      path="projects"
+                      element={withSuspense(<DiscoverProjects />)}
+                    />
+                    <Route
+                      path="projects/:projectId"
+                      element={withSuspense(<ProjectDetails />)}
+                    />
 
-                  <Route element={<RequireWallet />}>
+                    <Route element={<RequireWallet />}>
+                      <Route
+                        path="create-project"
+                        element={withSuspense(<CreateProject />)}
+                      />
+                      <Route
+                        path="contributions"
+                        element={withSuspense(<MyContributions />)}
+                      />
+                      <Route
+                        path="verification"
+                        element={withSuspense(<VerificationCenter />)}
+                      />
+                      <Route
+                        path="transactions"
+                        element={withSuspense(<TransactionHistory />)}
+                      />
+                    </Route>
+
                     <Route
-                      path="create-project"
-                      element={withSuspense(<CreateProject />)}
+                      path="settings"
+                      element={withSuspense(<Settings />)}
                     />
-                    <Route
-                      path="contributions"
-                      element={withSuspense(<MyContributions />)}
-                    />
-                    <Route
-                      path="verification"
-                      element={withSuspense(<VerificationCenter />)}
-                    />
-                    <Route
-                      path="transactions"
-                      element={withSuspense(<TransactionHistory />)}
-                    />
+                    <Route path="*" element={withSuspense(<NotFound />)} />
                   </Route>
-
-                  <Route
-                    path="settings"
-                    element={withSuspense(<Settings />)}
-                  />
-                  <Route path="*" element={withSuspense(<NotFound />)} />
-                </Route>
-              </Routes>
-            </BrowserRouter>
-          </NetworkProvider>
-        </WalletProvider>
-      </NotificationProvider>
+                </Routes>
+              </BrowserRouter>
+            </NetworkProvider>
+          </WalletProvider>
+        </NotificationProvider>
+      </MotionConfig>
     </ErrorBoundary>
   )
 }

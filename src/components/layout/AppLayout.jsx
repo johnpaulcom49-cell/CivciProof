@@ -1,16 +1,18 @@
 import { useState } from 'react'
+import { AnimatePresence } from 'framer-motion'
 import { Outlet, useLocation } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
 import appConfig from '@/config/env'
 import { getPageMeta } from '@/config/navigation'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
+import { PageTransition } from '@/components/motion/MotionPrimitives'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 
 function Footer() {
   return (
     <footer className="border-t border-line bg-canvas-deep/35">
-      <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-3 px-4 py-5 text-[0.67rem] text-faint sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-9">
+      <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-3 px-4 py-5 text-[0.67rem] text-faint sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-10">
         <p className="flex items-start gap-2 sm:items-center">
           <ShieldCheck
             className="mt-0.5 size-3.5 shrink-0 text-brand-600 sm:mt-0"
@@ -82,7 +84,11 @@ export function AppLayout() {
       <div className="flex min-h-screen flex-col">
         <Topbar onOpenSidebar={() => setSidebarOpen(true)} />
         <main id="main-content" className="flex-1">
-          <Outlet />
+          <AnimatePresence mode="wait" initial={false}>
+            <PageTransition key={pathname}>
+              <Outlet />
+            </PageTransition>
+          </AnimatePresence>
         </main>
         <Footer />
       </div>

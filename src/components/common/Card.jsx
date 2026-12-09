@@ -1,10 +1,18 @@
 import { cn } from '@/utils/cn'
 
-export function Card({ children, className, as: Component = 'div', ...props }) {
+export function Card({
+  children,
+  className,
+  as: Component = 'div',
+  interactive = false,
+  ...props
+}) {
   return (
     <Component
       className={cn(
         'rounded-3xl border border-line bg-surface shadow-soft',
+        interactive &&
+          'transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lift',
         className,
       )}
       {...props}
@@ -25,10 +33,7 @@ export function CardHeader({ children, className, ...props }) {
 export function CardTitle({ children, className, as: Component = 'h3', ...props }) {
   return (
     <Component
-      className={cn(
-        'text-base font-semibold tracking-[-0.01em] text-ink',
-        className,
-      )}
+      className={cn('type-card-title text-ink', className)}
       {...props}
     >
       {children}
@@ -38,7 +43,10 @@ export function CardTitle({ children, className, as: Component = 'h3', ...props 
 
 export function CardDescription({ children, className, ...props }) {
   return (
-    <p className={cn('mt-1.5 text-sm leading-relaxed text-muted', className)} {...props}>
+    <p
+      className={cn('mt-1.5 text-sm leading-relaxed text-muted', className)}
+      {...props}
+    >
       {children}
     </p>
   )
@@ -56,7 +64,7 @@ export function CardFooter({ children, className, ...props }) {
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 sm:px-6',
+        'flex flex-wrap items-center gap-3 border-t border-line bg-surface-raised px-5 py-4 sm:px-6',
         className,
       )}
       {...props}
@@ -68,13 +76,7 @@ export function CardFooter({ children, className, ...props }) {
 
 export function CardEyebrow({ children, className, ...props }) {
   return (
-    <p
-      className={cn(
-        'text-[0.63rem] font-semibold uppercase tracking-[0.18em] text-faint',
-        className,
-      )}
-      {...props}
-    >
+    <p className={cn('type-eyebrow text-faint', className)} {...props}>
       {children}
     </p>
   )

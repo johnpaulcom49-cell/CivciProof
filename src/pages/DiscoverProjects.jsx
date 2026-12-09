@@ -11,12 +11,14 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react'
-import { Badge } from '@/components/common/Badge'
+import { Badge, StatusBadge } from '@/components/common/Badge'
 import { Card } from '@/components/common/Card'
 import { EmptyState } from '@/components/common/EmptyState'
+import { SectionHeader } from '@/components/common/SectionHeader'
 import { buttonStyles } from '@/components/common/Button'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { Reveal, StaggerGroup, StaggerItem } from '@/components/motion/MotionPrimitives'
 
 const categories = [
   {
@@ -76,7 +78,7 @@ export function DiscoverProjects() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1.5fr_0.9fr]">
+      <Reveal className="grid gap-4 lg:grid-cols-[1.5fr_0.9fr]">
         <EmptyState
           icon={Compass}
           eyebrow="Registry not deployed"
@@ -101,24 +103,24 @@ export function DiscoverProjects() {
           }
         />
 
-        <Card className="p-5 sm:p-6">
+        <Card className="p-5 sm:p-6" interactive>
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-faint">
+              <p className="type-eyebrow text-faint">
                 Listing standard
               </p>
-              <h2 className="mt-1.5 font-display text-xl font-semibold tracking-[-0.02em] text-ink">
+              <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
                 What every project shows
               </h2>
             </div>
-            <span className="grid size-9 place-items-center rounded-xl bg-brand-50 text-brand-700">
+            <span className="grid size-9 place-items-center rounded-xl bg-mint text-brand-700">
               <ShieldCheck className="size-4" aria-hidden="true" />
             </span>
           </div>
           <ul className="mt-4 space-y-3">
             {listingFields.map((field) => (
               <li key={field} className="flex gap-2.5">
-                <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border border-brand-200 bg-brand-50">
+                <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border border-brand-200 bg-mint">
                   <Check className="size-2.5 text-brand-700" aria-hidden="true" />
                 </span>
                 <span className="text-xs leading-relaxed text-ink-soft">
@@ -128,6 +130,15 @@ export function DiscoverProjects() {
             ))}
           </ul>
           <div className="mt-5 rounded-xl border border-line bg-surface-raised p-3.5">
+            <p className="type-eyebrow mb-2 text-faint">Project states</p>
+            <div className="flex flex-wrap gap-1.5">
+              <StatusBadge status="funding" size="sm" />
+              <StatusBadge status="verification" size="sm" />
+              <StatusBadge status="dispute" size="sm" />
+              <StatusBadge status="completed" size="sm" />
+            </div>
+          </div>
+          <div className="mt-3 rounded-xl border border-line bg-surface-raised p-3.5">
             <p className="text-[0.67rem] leading-relaxed text-muted">
               <span className="font-semibold text-ink-soft">
                 No demo data is mixed in.
@@ -137,45 +148,40 @@ export function DiscoverProjects() {
             </p>
           </div>
         </Card>
-      </div>
+      </Reveal>
 
-      <section className="mt-10">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-brand-700">
-              Focus areas
-            </p>
-            <h2 className="mt-1.5 font-display text-2xl font-semibold tracking-[-0.02em] text-ink">
-              Built around essential community repairs
-            </h2>
-          </div>
-          <Sparkles
-            className="hidden size-5 text-line-strong sm:block"
-            aria-hidden="true"
-          />
-        </div>
-        <div className="mt-5 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+      <Reveal className="mt-10" as="section">
+        <SectionHeader
+          eyebrow="Focus areas"
+          title="Built around essential community repairs"
+          action={
+            <Sparkles
+              className="hidden size-5 text-line-strong sm:block"
+              aria-hidden="true"
+            />
+          }
+        />
+        <StaggerGroup className="mt-5 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           {categories.map((category) => {
             const Icon = category.icon
             return (
-              <div
-                key={category.title}
-                className="rounded-2xl border border-line bg-surface p-5 shadow-soft transition hover:border-brand-200 hover:shadow-lift"
-              >
-                <span className="grid size-9 place-items-center rounded-xl bg-surface-muted text-ink-soft">
-                  <Icon className="size-4" aria-hidden="true" />
-                </span>
-                <h3 className="mt-3.5 text-sm font-semibold text-ink">
-                  {category.title}
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                  {category.description}
-                </p>
-              </div>
+              <StaggerItem key={category.title} className="h-full">
+                <div className="h-full rounded-2xl border border-line bg-surface p-5 shadow-soft transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lift">
+                  <span className="grid size-9 place-items-center rounded-xl bg-mint text-brand-700">
+                    <Icon className="size-4" aria-hidden="true" />
+                  </span>
+                  <h3 className="mt-3.5 text-sm font-semibold text-ink">
+                    {category.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                    {category.description}
+                  </p>
+                </div>
+              </StaggerItem>
             )
           })}
-        </div>
-      </section>
+        </StaggerGroup>
+      </Reveal>
     </PageContainer>
   )
 }

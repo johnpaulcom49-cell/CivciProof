@@ -50,13 +50,13 @@ export function RequireWallet() {
                 aria-hidden="true"
               />
               <div className="relative">
-                <span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl border border-white/10 bg-white/8 text-brand-200">
+                <span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl border border-white/10 bg-white/8 text-lime-300">
                   <LockKeyhole className="size-6" aria-hidden="true" />
                 </span>
-                <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-white/40">
+                <p className="type-eyebrow text-white/40">
                   Wallet-gated route
                 </p>
-                <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.025em]">
+                <h1 className="type-section-title mt-2 text-white">
                   Connect to open {meta.label.toLowerCase()}
                 </h1>
                 <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-white/55">
@@ -140,7 +140,7 @@ export function RequireWallet() {
             <span className="mx-auto mb-5 grid size-14 place-items-center rounded-2xl bg-warning-50 text-warning-500">
               <AlertTriangle className="size-6" aria-hidden="true" />
             </span>
-            <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink">
+            <h1 className="type-section-title text-ink">
               Switch to QDay Aevum
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-muted">

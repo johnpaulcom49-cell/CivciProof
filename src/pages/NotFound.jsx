@@ -14,13 +14,13 @@ export function NotFound() {
             aria-hidden="true"
           />
           <div className="relative">
-            <span className="mx-auto grid size-14 place-items-center rounded-2xl border border-brand-100 bg-brand-50 text-brand-700">
+            <span className="mx-auto grid size-14 place-items-center rounded-2xl border border-brand-100 bg-mint text-brand-700">
               <Compass className="size-6" aria-hidden="true" />
             </span>
-            <p className="mt-6 font-display text-6xl font-semibold leading-none tracking-[-0.04em] text-line-strong">
+            <p className="mt-6 font-display text-6xl font-bold leading-none tracking-[-0.04em] text-line-strong">
               404
             </p>
-            <h1 className="mt-3 font-display text-2xl font-semibold tracking-[-0.02em] text-ink">
+            <h1 className="type-section-title mt-3 text-ink">
               This page isn&apos;t on the map
             </h1>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted">

@@ -15,6 +15,7 @@ import { Card } from '@/components/common/Card'
 import { buttonStyles } from '@/components/common/Button'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { Reveal, StaggerGroup, StaggerItem } from '@/components/motion/MotionPrimitives'
 import { useWallet } from '@/context/WalletContext'
 import { shortenAddress } from '@/utils/format'
 
@@ -82,7 +83,7 @@ export function CreateProject() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <Reveal className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <div className="overflow-hidden rounded-3xl border border-line bg-surface shadow-soft">
           <div className="relative overflow-hidden bg-pine-950 p-6 text-white sm:p-8">
             <div className="absolute inset-0 hero-glow opacity-70" aria-hidden="true" />
@@ -131,17 +132,15 @@ export function CreateProject() {
           </div>
         </div>
 
-        <Card className="flex flex-col p-5 sm:p-6">
+        <Card className="flex flex-col p-5 sm:p-6" interactive>
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-faint">
-                Project brief
-              </p>
-              <h2 className="mt-1.5 font-display text-xl font-semibold tracking-[-0.02em] text-ink">
+              <p className="type-eyebrow text-faint">Project brief</p>
+              <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
                 What you&apos;ll need
               </h2>
             </div>
-            <span className="grid size-9 place-items-center rounded-xl bg-surface-muted text-ink-soft">
+            <span className="grid size-9 place-items-center rounded-xl bg-mint text-brand-700">
               <ClipboardCheck className="size-4" aria-hidden="true" />
             </span>
           </div>
@@ -149,7 +148,7 @@ export function CreateProject() {
           <ul className="mt-4 space-y-3">
             {requirements.map((requirement) => (
               <li key={requirement} className="flex gap-2.5">
-                <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border border-brand-200 bg-brand-50">
+                <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border border-brand-200 bg-mint">
                   <ShieldCheck
                     className="size-2.5 text-brand-700"
                     aria-hidden="true"
@@ -162,12 +161,12 @@ export function CreateProject() {
             ))}
           </ul>
 
-          <div className="mt-5 flex gap-2.5 rounded-xl border border-gold-200/70 bg-gold-100/50 p-3.5">
+          <div className="mt-5 flex gap-2.5 rounded-xl border border-lime-300/70 bg-lime-100/55 p-3.5">
             <Users
-              className="mt-0.5 size-3.5 shrink-0 text-gold-600"
+              className="mt-0.5 size-3.5 shrink-0 text-lime-600"
               aria-hidden="true"
             />
-            <p className="text-[0.67rem] leading-relaxed text-gold-600">
+            <p className="text-[0.67rem] leading-relaxed text-lime-600">
               Verification is a community responsibility. A project should name
               real reviewers and conditions — not rely on a single upload as
               automatic proof.
@@ -190,9 +189,9 @@ export function CreateProject() {
             </Link>
           </div>
         </Card>
-      </div>
+      </Reveal>
 
-      <section className="mt-4 grid gap-3.5 sm:grid-cols-3">
+      <StaggerGroup as="section" className="mt-4 grid gap-3.5 sm:grid-cols-3">
         {[
           {
             title: 'Funds go to a contract',
@@ -212,23 +211,22 @@ export function CreateProject() {
         ].map((item) => {
           const Icon = item.icon
           return (
-            <div
-              key={item.title}
-              className="flex gap-3 rounded-2xl border border-line bg-surface p-4 shadow-soft"
-            >
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700">
-                <Icon className="size-3.5" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-xs font-semibold text-ink">{item.title}</p>
-                <p className="mt-1 text-[0.68rem] leading-relaxed text-muted">
-                  {item.text}
-                </p>
+            <StaggerItem key={item.title} className="h-full">
+              <div className="flex h-full gap-3 rounded-2xl border border-line bg-surface p-4 shadow-soft transition-[border-color,box-shadow] duration-300 hover:border-brand-200 hover:shadow-lift">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-mint text-brand-700">
+                  <Icon className="size-3.5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-xs font-semibold text-ink">{item.title}</p>
+                  <p className="mt-1 text-[0.68rem] leading-relaxed text-muted">
+                    {item.text}
+                  </p>
+                </div>
               </div>
-            </div>
+            </StaggerItem>
           )
         })}
-      </section>
+      </StaggerGroup>
     </PageContainer>
   )
 }

@@ -13,9 +13,9 @@ export function Sidebar({ open, onClose }) {
 
   const networkTone =
     network.status === 'ready'
-      ? 'text-brand-300'
+      ? 'text-lime-300'
       : network.status === 'loading'
-        ? 'text-gold-300'
+        ? 'text-lime-300'
         : 'text-danger-500'
 
   return (
@@ -47,7 +47,7 @@ export function Sidebar({ open, onClose }) {
 
       <div className="px-4 pb-1">
         <div className="flex items-center gap-2.5 rounded-2xl border border-white/8 bg-white/[0.045] px-3 py-2.5">
-          <span className="grid size-7 place-items-center rounded-lg bg-brand-400/15 text-brand-300">
+          <span className="grid size-7 place-items-center rounded-lg bg-lime-400/12 text-lime-300">
             <ShieldCheck className="size-3.5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -58,7 +58,7 @@ export function Sidebar({ open, onClose }) {
               QDay Aevum · Testnet
             </p>
           </div>
-          <span className="ml-auto size-1.5 shrink-0 rounded-full bg-brand-400 shadow-[0_0_8px_rgba(61,179,137,0.8)]" />
+          <span className="ml-auto size-1.5 shrink-0 rounded-full bg-lime-400 shadow-[0_0_10px_rgba(199,237,117,0.8)]" />
         </div>
       </div>
 
@@ -89,13 +89,13 @@ export function Sidebar({ open, onClose }) {
                       {({ isActive }) => (
                         <>
                           {isActive ? (
-                            <span className="absolute left-0 top-1/2 h-4 w-[2.5px] -translate-y-1/2 rounded-full bg-brand-400" />
+                            <span className="absolute left-0 top-1/2 h-4 w-[2.5px] -translate-y-1/2 rounded-full bg-lime-400" />
                           ) : null}
                           <Icon
                             className={cn(
                               'size-[1.05rem] shrink-0 transition-colors',
                               isActive
-                                ? 'text-brand-300'
+                                ? 'text-lime-300'
                                 : 'text-white/35 group-hover:text-white/65',
                             )}
                             aria-hidden="true"
@@ -103,7 +103,7 @@ export function Sidebar({ open, onClose }) {
                           <span className="truncate">{item.label}</span>
                           {item.protected ? (
                             <span
-                              className="ml-auto size-1 rounded-full bg-gold-400/50"
+                              className="ml-auto size-1 rounded-full bg-lime-400/50"
                               title="Requires wallet connection"
                             />
                           ) : null}

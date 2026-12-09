@@ -1,78 +1,108 @@
 @import 'tailwindcss';
 
 @theme {
+  /* ------------------------------------------------------------------
+     Typography
+     Manrope carries the product voice. Inter is used for dense UI copy.
+     ------------------------------------------------------------------ */
   --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system,
     'Segoe UI', sans-serif;
-  --font-display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman',
-    serif;
+  --font-display: 'Manrope Variable', 'Manrope', ui-sans-serif, system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
 
-  /* Warm, paper-like canvas */
-  --color-canvas: #f5f4ef;
-  --color-canvas-deep: #ecebe3;
+  /* ------------------------------------------------------------------
+     Core palette — the single source of truth for CivicProof surfaces
+     ------------------------------------------------------------------ */
+  --color-canvas: #f7f8f5;
+  --color-canvas-deep: #eef2ec;
   --color-surface: #ffffff;
-  --color-surface-raised: #fbfaf6;
-  --color-surface-muted: #f1f0e9;
+  --color-surface-raised: #fbfcfa;
+  --color-surface-muted: #f1f4ef;
+  --color-mint: #e8f3ec;
+  --color-mint-strong: #d8eadf;
+  --color-lime: #c7ed75;
 
   /* Ink */
-  --color-ink: #0c1b15;
+  --color-ink: #17241f;
   --color-ink-soft: #35483f;
-  --color-muted: #65766d;
-  --color-faint: #89978f;
+  --color-muted: #75827a;
+  --color-faint: #98a39c;
 
   /* Lines */
-  --color-line: #e3e1d7;
-  --color-line-strong: #cfccbf;
+  --color-line: #e7ebe5;
+  --color-line-strong: #d5ddd4;
 
-  /* Deep evergreen — navigation and dark panels */
-  --color-pine-950: #06130f;
-  --color-pine-900: #0a1e17;
-  --color-pine-800: #0f2b20;
-  --color-pine-700: #173d2e;
-  --color-pine-600: #21513e;
+  /* Deep forest — navigation and dark panels */
+  --color-pine-950: #0b241e;
+  --color-pine-900: #102f29;
+  --color-pine-800: #153f35;
+  --color-pine-700: #1b4a3e;
+  --color-pine-600: #225c4d;
 
-  /* Brand */
-  --color-brand-50: #ecf8f2;
-  --color-brand-100: #d4f1e3;
-  --color-brand-200: #a9e3c8;
-  --color-brand-300: #74cfa8;
-  --color-brand-400: #3db389;
-  --color-brand-500: #169570;
-  --color-brand-600: #0c7a5b;
-  --color-brand-700: #0b6149;
-  --color-brand-800: #0a4e3c;
-  --color-brand-900: #084032;
+  /* Brand — primary forest green with mint supporting tones */
+  --color-brand-50: #e8f3ec;
+  --color-brand-100: #d8eadf;
+  --color-brand-200: #b5d8c6;
+  --color-brand-300: #87bfa8;
+  --color-brand-400: #56a486;
+  --color-brand-500: #2f8f6f;
+  --color-brand-600: #24865b;
+  --color-brand-700: #1b6a4c;
+  --color-brand-800: #153f35;
+  --color-brand-900: #102f29;
 
-  /* Warm gold accent */
-  --color-gold-100: #fbf1d8;
-  --color-gold-200: #f6e3b2;
-  --color-gold-300: #efd188;
-  --color-gold-400: #e4b85a;
-  --color-gold-500: #cf9c35;
-  --color-gold-600: #a87b26;
+  /* Lime accent — highlights, focus warmth and optimistic states */
+  --color-lime-100: #f2fadf;
+  --color-lime-200: #e5f6c4;
+  --color-lime-300: #d6f09b;
+  --color-lime-400: #c7ed75;
+  --color-lime-500: #a9d94b;
+  --color-lime-600: #65801f;
+
+  /* Backwards-compatible semantic alias used by early components */
+  --color-gold-100: #f2fadf;
+  --color-gold-200: #e5f6c4;
+  --color-gold-300: #d6f09b;
+  --color-gold-400: #c7ed75;
+  --color-gold-500: #a9d94b;
+  --color-gold-600: #65801f;
 
   /* Feedback */
-  --color-danger-50: #fdf0ee;
-  --color-danger-100: #fadfda;
-  --color-danger-500: #c4472f;
-  --color-danger-600: #a53723;
-  --color-warning-50: #fdf7e9;
-  --color-warning-100: #f9ebc8;
-  --color-warning-500: #b37a18;
-  --color-warning-600: #8f6012;
-  --color-info-50: #eef5fb;
-  --color-info-100: #d8e8f6;
-  --color-info-500: #2b6f9e;
+  --color-danger-50: #fcefee;
+  --color-danger-100: #f6d3d1;
+  --color-danger-500: #d9534f;
+  --color-danger-600: #b83b37;
+  --color-warning-50: #fdf5e8;
+  --color-warning-100: #f9e4c2;
+  --color-warning-500: #e9a23b;
+  --color-warning-600: #9a5d0f;
+  --color-success-50: #e9f5ef;
+  --color-success-100: #cbe7d9;
+  --color-success-500: #24865b;
+  --color-success-600: #1b6a47;
+  --color-info-50: #eef5f9;
+  --color-info-100: #d6e7f0;
+  --color-info-500: #3b7ea1;
+  --color-info-600: #2c6482;
 
+  /* ------------------------------------------------------------------
+     Radius system
+     ------------------------------------------------------------------ */
   --radius-4xl: 2rem;
   --radius-5xl: 2.5rem;
 
+  /* ------------------------------------------------------------------
+     Elevation — quiet, forest-tinted, never heavy
+     ------------------------------------------------------------------ */
   --shadow-soft:
-    0 1px 2px rgb(12 27 21 / 0.04), 0 12px 32px -22px rgb(12 27 21 / 0.22);
+    0 1px 2px rgb(23 36 31 / 0.04), 0 12px 32px -24px rgb(23 36 31 / 0.2);
   --shadow-lift:
-    0 2px 4px rgb(12 27 21 / 0.04), 0 24px 48px -28px rgb(12 27 21 / 0.3);
+    0 2px 4px rgb(23 36 31 / 0.04), 0 24px 56px -32px rgb(23 36 31 / 0.28);
   --shadow-panel:
-    0 1px 0 rgb(255 255 255 / 0.06) inset,
-    0 30px 60px -30px rgb(6 19 15 / 0.55);
+    0 1px 0 rgb(255 255 255 / 0.07) inset,
+    0 34px 70px -34px rgb(11 36 30 / 0.62);
+  --shadow-button:
+    0 8px 20px -12px rgb(21 63 53 / 0.55);
 }
 
 @layer base {
@@ -99,7 +129,11 @@
   h1,
   h2,
   h3,
-  h4 {
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
     text-wrap: balance;
   }
 
@@ -113,12 +147,12 @@
   }
 
   :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--color-brand-500);
+    outline: 2px solid var(--color-brand-600);
     outline-offset: 3px;
   }
 
   ::selection {
-    background: var(--color-brand-200);
+    background: var(--color-lime-300);
     color: var(--color-pine-950);
   }
 
@@ -135,20 +169,68 @@
     border: 3px solid transparent;
     border-radius: 999px;
     background-clip: content-box;
-    background-color: color-mix(in srgb, var(--color-muted) 45%, transparent);
+    background-color: color-mix(in srgb, var(--color-muted) 42%, transparent);
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background-color: color-mix(in srgb, var(--color-muted) 70%, transparent);
+    background-color: color-mix(in srgb, var(--color-muted) 68%, transparent);
   }
 }
 
+/* --------------------------------------------------------------------
+   Typography utilities
+   -------------------------------------------------------------------- */
 @utility font-display {
   font-family: var(--font-display);
-  font-optical-sizing: auto;
-  font-variation-settings:
-    'SOFT' 28,
-    'WONK' 1;
+}
+
+@utility type-display {
+  font-family: var(--font-display);
+  font-size: clamp(2.65rem, 6vw, 4.65rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+
+@utility type-page-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 4vw, 3.05rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+
+@utility type-section-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 2.6vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+@utility type-card-title {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+@utility type-eyebrow {
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+@utility type-metric {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
 }
 
 @utility text-balance {
@@ -159,7 +241,9 @@
   text-wrap: pretty;
 }
 
-/* Fine grid used on dark brand surfaces */
+/* --------------------------------------------------------------------
+   Surface textures
+   -------------------------------------------------------------------- */
 @utility bg-grid-fine {
   background-image:
     linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px),
@@ -169,8 +253,8 @@
 
 @utility bg-grid-light {
   background-image:
-    linear-gradient(to right, rgb(12 27 21 / 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(12 27 21 / 0.035) 1px, transparent 1px);
+    linear-gradient(to right, rgb(23 36 31 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(23 36 31 / 0.035) 1px, transparent 1px);
   background-size: 28px 28px;
 }
 
@@ -178,27 +262,41 @@
   background:
     radial-gradient(
       120% 80% at 100% 0%,
-      rgb(22 149 112 / 0.16) 0%,
+      rgb(199 237 117 / 0.1) 0%,
       transparent 55%
     ),
     radial-gradient(
       100% 60% at 0% 100%,
-      rgb(207 156 53 / 0.07) 0%,
-      transparent 60%
+      rgb(47 143 111 / 0.16) 0%,
+      transparent 62%
     ),
-    linear-gradient(165deg, #081a14 0%, #06130f 60%, #081710 100%);
+    linear-gradient(168deg, #102f29 0%, #0b241e 58%, #0d2a23 100%);
 }
 
 @utility hero-glow {
   background:
     radial-gradient(
       75% 90% at 88% -10%,
-      rgb(22 149 112 / 0.34) 0%,
+      rgb(47 143 111 / 0.36) 0%,
       transparent 58%
     ),
     radial-gradient(
       55% 60% at 8% 110%,
-      rgb(207 156 53 / 0.14) 0%,
+      rgb(199 237 117 / 0.12) 0%,
+      transparent 65%
+    );
+}
+
+@utility mint-glow {
+  background:
+    radial-gradient(
+      60% 80% at 100% 0%,
+      rgb(199 237 117 / 0.3) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      60% 70% at 0% 100%,
+      rgb(47 143 111 / 0.12) 0%,
       transparent 65%
     );
 }
@@ -206,7 +304,7 @@
 @utility panel-ring {
   box-shadow:
     0 0 0 1px rgb(255 255 255 / 0.08),
-    0 30px 60px -30px rgb(0 0 0 / 0.6);
+    0 34px 70px -34px rgb(0 0 0 / 0.6);
 }
 
 @utility clip-corner {
@@ -222,5 +320,24 @@
 
   .prose-civic a:hover {
     color: var(--color-brand-600);
+  }
+}
+
+/* --------------------------------------------------------------------
+   Global reduction of motion for users who ask for it.
+   Framer Motion also receives the preference through MotionConfig.
+   -------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

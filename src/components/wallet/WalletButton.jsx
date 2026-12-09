@@ -34,7 +34,7 @@ export function WalletButton({ className }) {
             <span
               className={cn(
                 'absolute -right-1 -top-0.5 size-1.5 rounded-full ring-2 ring-surface',
-                wallet.isCorrectNetwork ? 'bg-brand-500' : 'bg-gold-400',
+                wallet.isCorrectNetwork ? 'bg-brand-500' : 'bg-lime-400',
               )}
               aria-hidden="true"
             />

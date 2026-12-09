@@ -18,15 +18,14 @@ export function PageHeader({
       <div className="min-w-0 max-w-3xl">
         {eyebrow ? (
           <div className="mb-3 flex items-center gap-2.5">
-            <span className="h-px w-6 bg-brand-500" aria-hidden="true" />
-            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-brand-700">
-              {eyebrow}
-            </p>
+            <span
+              className="h-px w-6 bg-gradient-to-r from-brand-500 to-lime-400"
+              aria-hidden="true"
+            />
+            <p className="type-eyebrow text-brand-700">{eyebrow}</p>
           </div>
         ) : null}
-        <h1 className="font-display text-[2.1rem] font-semibold leading-[1.03] tracking-[-0.025em] text-ink sm:text-[2.7rem]">
-          {title}
-        </h1>
+        <h1 className="type-page-title text-balance text-ink">{title}</h1>
         {description ? (
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted sm:text-[0.95rem]">
             {description}

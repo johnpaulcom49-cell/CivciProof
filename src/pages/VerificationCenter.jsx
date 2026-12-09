@@ -9,12 +9,13 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react'
-import { Badge } from '@/components/common/Badge'
+import { Badge, StatusBadge } from '@/components/common/Badge'
 import { Card } from '@/components/common/Card'
 import { EmptyState } from '@/components/common/EmptyState'
 import { buttonStyles } from '@/components/common/Button'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { Reveal, StaggerGroup, StaggerItem } from '@/components/motion/MotionPrimitives'
 import { useWallet } from '@/context/WalletContext'
 import { shortenAddress } from '@/utils/format'
 
@@ -68,7 +69,7 @@ export function VerificationCenter() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+      <Reveal className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <div className="relative overflow-hidden rounded-3xl bg-pine-950 p-6 text-white shadow-panel sm:p-8">
           <div className="absolute inset-0 hero-glow opacity-80" aria-hidden="true" />
           <div
@@ -76,10 +77,14 @@ export function VerificationCenter() {
             aria-hidden="true"
           />
           <div className="relative">
-            <Badge variant="darkBrand" dot>
+            <StatusBadge
+              status="verification"
+              variant="darkBrand"
+              dotClassName="bg-lime-300"
+            >
               Community verification
-            </Badge>
-            <h2 className="mt-4 max-w-lg font-display text-2xl font-semibold tracking-[-0.025em] sm:text-[2rem]">
+            </StatusBadge>
+            <h2 className="mt-4 max-w-lg font-display text-2xl font-bold tracking-[-0.03em] sm:text-[2rem]">
               A release is a decision, not a default.
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/50">
@@ -117,17 +122,15 @@ export function VerificationCenter() {
           </div>
         </div>
 
-        <Card className="p-5 sm:p-6">
+        <Card className="p-5 sm:p-6" interactive>
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-faint">
-                Case file
-              </p>
-              <h2 className="mt-1.5 font-display text-xl font-semibold tracking-[-0.02em] text-ink">
+              <p className="type-eyebrow text-faint">Case file</p>
+              <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
                 What a case includes
               </h2>
             </div>
-            <span className="grid size-9 place-items-center rounded-xl bg-brand-50 text-brand-700">
+            <span className="grid size-9 place-items-center rounded-xl bg-mint text-brand-700">
               <ShieldCheck className="size-4" aria-hidden="true" />
             </span>
           </div>
@@ -146,21 +149,21 @@ export function VerificationCenter() {
               </li>
             ))}
           </ul>
-          <div className="mt-5 flex gap-2.5 rounded-xl border border-gold-200/70 bg-gold-100/50 p-3.5">
+          <div className="mt-5 flex gap-2.5 rounded-xl border border-lime-300/70 bg-lime-100/55 p-3.5">
             <AlertTriangle
-              className="mt-0.5 size-3.5 shrink-0 text-gold-600"
+              className="mt-0.5 size-3.5 shrink-0 text-lime-600"
               aria-hidden="true"
             />
-            <p className="text-[0.67rem] leading-relaxed text-gold-600">
+            <p className="text-[0.67rem] leading-relaxed text-lime-600">
               Uploaded photographs can be staged, incomplete or misleading.
               They support a human review; they do not independently prove
               physical work quality.
             </p>
           </div>
         </Card>
-      </div>
+      </Reveal>
 
-      <div className="mt-4">
+      <Reveal className="mt-4">
         <EmptyState
           icon={ClipboardCheck}
           eyebrow="No assigned cases"
@@ -184,29 +187,28 @@ export function VerificationCenter() {
             </>
           }
         />
-      </div>
+      </Reveal>
 
-      <section className="mt-4 grid gap-3.5 sm:grid-cols-3">
+      <StaggerGroup as="section" className="mt-4 grid gap-3.5 sm:grid-cols-3">
         {principles.map((principle) => {
           const Icon = principle.icon
           return (
-            <div
-              key={principle.title}
-              className="rounded-2xl border border-line bg-surface p-4 shadow-soft"
-            >
-              <span className="grid size-8 place-items-center rounded-lg bg-surface-muted text-ink-soft">
-                <Icon className="size-3.5" aria-hidden="true" />
-              </span>
-              <h3 className="mt-3 text-xs font-semibold text-ink">
-                {principle.title}
-              </h3>
-              <p className="mt-1 text-[0.68rem] leading-relaxed text-muted">
-                {principle.text}
-              </p>
-            </div>
+            <StaggerItem key={principle.title} className="h-full">
+              <div className="h-full rounded-2xl border border-line bg-surface p-4 shadow-soft transition-[border-color,box-shadow] duration-300 hover:border-brand-200 hover:shadow-lift">
+                <span className="grid size-8 place-items-center rounded-lg bg-mint text-brand-700">
+                  <Icon className="size-3.5" aria-hidden="true" />
+                </span>
+                <h3 className="mt-3 text-xs font-semibold text-ink">
+                  {principle.title}
+                </h3>
+                <p className="mt-1 text-[0.68rem] leading-relaxed text-muted">
+                  {principle.text}
+                </p>
+              </div>
+            </StaggerItem>
           )
         })}
-      </section>
+      </StaggerGroup>
     </PageContainer>
   )
 }

@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { buttonStyles } from '@/components/common/Button'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { Reveal, StaggerGroup, StaggerItem } from '@/components/motion/MotionPrimitives'
 import { useWallet } from '@/context/WalletContext'
 import { explorerAddressUrl } from '@/services/chain'
 import { shortenAddress } from '@/utils/format'
@@ -75,43 +76,41 @@ export function TransactionHistory() {
         }
       />
 
-      <div className="grid gap-3.5 sm:grid-cols-3">
-        <div className="rounded-2xl border border-line bg-surface p-5 shadow-soft">
-          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.17em] text-faint">
-            In-app transactions
-          </p>
-          <p className="mt-4 font-display text-[1.85rem] font-semibold leading-none tracking-[-0.025em] text-ink">
-            —
-          </p>
-          <p className="mt-2 text-[0.65rem] leading-relaxed text-muted">
-            No in-app ledger until the escrow contract is live.
-          </p>
-        </div>
-        <div className="rounded-2xl border border-line bg-surface p-5 shadow-soft">
-          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.17em] text-faint">
-            Network
-          </p>
-          <p className="mt-4 font-display text-lg font-semibold leading-tight tracking-[-0.02em] text-ink">
-            {appConfig.chain.shortName}
-          </p>
-          <p className="mt-2 text-[0.65rem] leading-relaxed text-muted">
-            Chain {appConfig.chain.id} · real testnet reads
-          </p>
-        </div>
-        <div className="rounded-2xl border border-line bg-surface p-5 shadow-soft">
-          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.17em] text-faint">
-            Explorer source
-          </p>
-          <p className="mt-4 truncate font-mono text-[0.72rem] font-medium text-ink-soft">
-            {appConfig.chain.explorerUrl.replace('https://', '')}
-          </p>
-          <p className="mt-2 text-[0.65rem] leading-relaxed text-muted">
-            The authoritative record of wallet activity.
-          </p>
-        </div>
-      </div>
+      <StaggerGroup className="grid gap-3.5 sm:grid-cols-3">
+        <StaggerItem className="h-full">
+          <div className="h-full rounded-2xl border border-line bg-surface p-5 shadow-soft transition-[border-color,box-shadow] duration-300 hover:border-brand-200 hover:shadow-lift">
+            <p className="type-eyebrow text-faint">In-app transactions</p>
+            <p className="type-metric mt-4 text-ink">—</p>
+            <p className="mt-2 text-[0.65rem] leading-relaxed text-muted">
+              No in-app ledger until the escrow contract is live.
+            </p>
+          </div>
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <div className="h-full rounded-2xl border border-line bg-surface p-5 shadow-soft transition-[border-color,box-shadow] duration-300 hover:border-brand-200 hover:shadow-lift">
+            <p className="type-eyebrow text-faint">Network</p>
+            <p className="mt-4 font-display text-lg font-bold leading-tight tracking-[-0.025em] text-ink">
+              {appConfig.chain.shortName}
+            </p>
+            <p className="mt-2 text-[0.65rem] leading-relaxed text-muted">
+              Chain {appConfig.chain.id} · real testnet reads
+            </p>
+          </div>
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <div className="h-full rounded-2xl border border-line bg-surface p-5 shadow-soft transition-[border-color,box-shadow] duration-300 hover:border-brand-200 hover:shadow-lift">
+            <p className="type-eyebrow text-faint">Explorer source</p>
+            <p className="mt-4 truncate font-mono text-[0.72rem] font-medium text-ink-soft">
+              {appConfig.chain.explorerUrl.replace('https://', '')}
+            </p>
+            <p className="mt-2 text-[0.65rem] leading-relaxed text-muted">
+              The authoritative record of wallet activity.
+            </p>
+          </div>
+        </StaggerItem>
+      </StaggerGroup>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.55fr_0.9fr]">
+      <Reveal className="mt-4 grid gap-4 lg:grid-cols-[1.55fr_0.9fr]">
         <EmptyState
           icon={ReceiptText}
           eyebrow="No in-app history"
@@ -139,17 +138,15 @@ export function TransactionHistory() {
           }
         />
 
-        <Card className="p-5 sm:p-6">
+        <Card className="p-5 sm:p-6" interactive>
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-faint">
-                Event sources
-              </p>
-              <h2 className="mt-1.5 font-display text-xl font-semibold tracking-[-0.02em] text-ink">
+              <p className="type-eyebrow text-faint">Event sources</p>
+              <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
                 What will appear here
               </h2>
             </div>
-            <span className="grid size-9 place-items-center rounded-xl bg-brand-50 text-brand-700">
+            <span className="grid size-9 place-items-center rounded-xl bg-mint text-brand-700">
               <CircleDot className="size-4" aria-hidden="true" />
             </span>
           </div>
@@ -179,7 +176,7 @@ export function TransactionHistory() {
             ever disagree, trust the chain.
           </p>
         </Card>
-      </div>
+      </Reveal>
     </PageContainer>
   )
 }

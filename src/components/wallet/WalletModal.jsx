@@ -121,7 +121,7 @@ export function WalletModal({ open, onClose }) {
           </div>
 
           <div className="rounded-2xl border border-line bg-surface-raised p-4">
-            <p className="mb-1 text-[0.62rem] font-semibold uppercase tracking-[0.17em] text-faint">
+            <p className="mb-1 type-eyebrow text-faint">
               Network to add manually
             </p>
             <NetworkFact label="Network" value={appConfig.chain.name} />
@@ -202,14 +202,14 @@ export function WalletModal({ open, onClose }) {
             />
             <div className="relative flex items-start justify-between gap-3">
               <div>
-                <p className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-white/40">
+                <p className="type-eyebrow text-white/40">
                   tUSD8 balance
                 </p>
                 <div className="mt-2 flex items-baseline gap-1.5">
                   {isBalanceLoading ? (
                     <Skeleton className="h-8 w-28 bg-white/10" />
                   ) : (
-                    <span className="font-display text-[2rem] font-semibold leading-none tracking-[-0.03em]">
+                    <span className="font-display text-[2rem] font-bold leading-none tracking-[-0.03em]">
                       {wallet.balanceStatus === 'error'
                         ? 'Unavailable'
                         : formatTokenAmount(wallet.balance, {
@@ -245,14 +245,14 @@ export function WalletModal({ open, onClose }) {
               </button>
             </div>
             {wallet.balanceStatus === 'error' ? (
-              <p className="relative mt-2 text-[0.66rem] leading-relaxed text-gold-300/80">
+              <p className="relative mt-2 text-[0.66rem] leading-relaxed text-lime-300/80">
                 The balance read failed. Check the RPC connection and try again.
               </p>
             ) : null}
           </div>
 
           <div className="rounded-2xl border border-line bg-surface-raised p-4">
-            <p className="mb-1 text-[0.62rem] font-semibold uppercase tracking-[0.17em] text-faint">
+            <p className="mb-1 type-eyebrow text-faint">
               Connection
             </p>
             <NetworkFact label="Network" value={appConfig.chain.name} />
@@ -296,7 +296,7 @@ export function WalletModal({ open, onClose }) {
         <div className="space-y-4">
           <div className="rounded-2xl border border-line bg-surface-raised p-4">
             <div className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-700">
+              <span className="grid size-10 place-items-center rounded-xl bg-mint text-brand-700">
                 <Wallet className="size-5" aria-hidden="true" />
               </span>
               <div>
@@ -328,7 +328,7 @@ export function WalletModal({ open, onClose }) {
           </div>
 
           <div className="rounded-2xl border border-line bg-surface-raised p-4">
-            <p className="mb-1 text-[0.62rem] font-semibold uppercase tracking-[0.17em] text-faint">
+            <p className="mb-1 type-eyebrow text-faint">
               Expected network
             </p>
             <NetworkFact label="Network" value={appConfig.chain.name} />

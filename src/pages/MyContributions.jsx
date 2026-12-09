@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/common/Spinner'
 import { buttonStyles } from '@/components/common/Button'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { Reveal, StaggerGroup, StaggerItem } from '@/components/motion/MotionPrimitives'
 import { useWallet } from '@/context/WalletContext'
 import { explorerAddressUrl } from '@/services/chain'
 import { formatTokenAmount, shortenAddress } from '@/utils/format'
@@ -72,96 +73,96 @@ export function MyContributions() {
         }
       />
 
-      <div className="grid gap-3.5 sm:grid-cols-3">
-        <div className="relative overflow-hidden rounded-2xl bg-pine-950 p-5 text-white shadow-panel">
-          <div
-            className="absolute inset-0 bg-grid-fine opacity-30"
-            aria-hidden="true"
-          />
-          <div className="relative">
-            <div className="flex items-start justify-between">
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.17em] text-white/40">
-                tUSD8 wallet balance
-              </p>
-              <button
-                type="button"
-                onClick={handleRefresh}
-                disabled={refreshing}
-                className="grid size-7 place-items-center rounded-lg border border-white/8 bg-white/5 text-white/45 transition hover:bg-white/10 hover:text-white disabled:opacity-50"
-                aria-label="Refresh balance"
-              >
-                <RefreshCw
-                  className={cn('size-3', refreshing && 'animate-spin')}
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-            <div className="mt-4 flex items-baseline gap-1.5">
-              {isLoading ? (
-                <Skeleton className="h-8 w-24 bg-white/10" />
-              ) : (
-                <p className="font-display text-[1.85rem] font-semibold leading-none tracking-[-0.025em]">
-                  {isError
-                    ? '—'
-                    : formatTokenAmount(wallet.balance, {
-                        maximumFractionDigits:
-                          Number(wallet.balance) > 0 &&
-                          Number(wallet.balance) < 0.01
-                            ? 6
-                            : 2,
-                      })}
+      <StaggerGroup className="grid gap-3.5 sm:grid-cols-3">
+        <StaggerItem className="h-full">
+          <div className="relative h-full overflow-hidden rounded-2xl bg-pine-950 p-5 text-white shadow-panel">
+            <div
+              className="absolute inset-0 bg-grid-fine opacity-30"
+              aria-hidden="true"
+            />
+            <div className="relative">
+              <div className="flex items-start justify-between">
+                <p className="type-eyebrow text-white/40">
+                  tUSD8 wallet balance
                 </p>
-              )}
-              <span className="text-[0.68rem] text-white/40">
-                {appConfig.token.symbol}
+                <button
+                  type="button"
+                  onClick={handleRefresh}
+                  disabled={refreshing}
+                  className="grid size-7 place-items-center rounded-lg border border-white/8 bg-white/5 text-white/45 transition hover:bg-white/10 hover:text-white disabled:opacity-50"
+                  aria-label="Refresh balance"
+                >
+                  <RefreshCw
+                    className={cn('size-3', refreshing && 'animate-spin')}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+              <div className="mt-4 flex items-baseline gap-1.5">
+                {isLoading ? (
+                  <Skeleton className="h-8 w-24 bg-white/10" />
+                ) : (
+                  <p className="type-metric text-white">
+                    {isError
+                      ? '—'
+                      : formatTokenAmount(wallet.balance, {
+                          maximumFractionDigits:
+                            Number(wallet.balance) > 0 &&
+                            Number(wallet.balance) < 0.01
+                              ? 6
+                              : 2,
+                        })}
+                  </p>
+                )}
+                <span className="text-[0.68rem] text-white/40">
+                  {appConfig.token.symbol}
+                </span>
+              </div>
+              <p className="mt-2 text-[0.65rem] text-white/35">
+                {isError
+                  ? 'Balance read failed — use refresh.'
+                  : 'Live read from QDay Aevum'}
+              </p>
+            </div>
+          </div>
+        </StaggerItem>
+
+        <StaggerItem className="h-full">
+          <div className="h-full rounded-2xl border border-line bg-surface p-5 shadow-soft transition-[border-color,box-shadow] duration-300 hover:border-brand-200 hover:shadow-lift">
+            <div className="flex items-start justify-between">
+              <p className="type-eyebrow text-faint">Contributions indexed</p>
+              <span className="grid size-7 place-items-center rounded-lg bg-mint text-brand-700">
+                <HandCoins className="size-3.5" aria-hidden="true" />
               </span>
             </div>
-            <p className="mt-2 text-[0.65rem] text-white/35">
-              {isError
-                ? 'Balance read failed — use refresh.'
-                : 'Live read from QDay Aevum'}
+            <p className="type-metric mt-4 text-ink">—</p>
+            <p className="mt-2 text-[0.65rem] leading-relaxed text-muted">
+              Activates with the escrow contract. No simulated totals.
             </p>
           </div>
-        </div>
+        </StaggerItem>
 
-        <div className="rounded-2xl border border-line bg-surface p-5 shadow-soft">
-          <div className="flex items-start justify-between">
-            <p className="text-[0.62rem] font-semibold uppercase tracking-[0.17em] text-faint">
-              Contributions indexed
+        <StaggerItem className="h-full">
+          <div className="h-full rounded-2xl border border-line bg-surface p-5 shadow-soft transition-[border-color,box-shadow] duration-300 hover:border-brand-200 hover:shadow-lift">
+            <div className="flex items-start justify-between">
+              <p className="type-eyebrow text-faint">Wallet network</p>
+              <span className="grid size-7 place-items-center rounded-lg bg-mint text-brand-700">
+                <ShieldCheck className="size-3.5" aria-hidden="true" />
+              </span>
+            </div>
+            <p className="mt-4 font-display text-lg font-bold leading-tight tracking-[-0.025em] text-ink">
+              {wallet.isCorrectNetwork
+                ? appConfig.chain.shortName
+                : 'Wrong network'}
             </p>
-            <span className="grid size-7 place-items-center rounded-lg bg-surface-muted text-ink-soft">
-              <HandCoins className="size-3.5" aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-4 font-display text-[1.85rem] font-semibold leading-none tracking-[-0.025em] text-ink">
-            —
-          </p>
-          <p className="mt-2 text-[0.65rem] leading-relaxed text-muted">
-            Activates with the escrow contract. No simulated totals.
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-line bg-surface p-5 shadow-soft">
-          <div className="flex items-start justify-between">
-            <p className="text-[0.62rem] font-semibold uppercase tracking-[0.17em] text-faint">
-              Wallet network
+            <p className="mt-2 text-[0.65rem] leading-relaxed text-muted">
+              Chain {wallet.chainId ?? 'unknown'} · expected {appConfig.chain.id}
             </p>
-            <span className="grid size-7 place-items-center rounded-lg bg-surface-muted text-ink-soft">
-              <ShieldCheck className="size-3.5" aria-hidden="true" />
-            </span>
           </div>
-          <p className="mt-4 font-display text-lg font-semibold leading-tight tracking-[-0.02em] text-ink">
-            {wallet.isCorrectNetwork
-              ? appConfig.chain.shortName
-              : 'Wrong network'}
-          </p>
-          <p className="mt-2 text-[0.65rem] leading-relaxed text-muted">
-            Chain {wallet.chainId ?? 'unknown'} · expected {appConfig.chain.id}
-          </p>
-        </div>
-      </div>
+        </StaggerItem>
+      </StaggerGroup>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.55fr_0.9fr]">
+      <Reveal className="mt-4 grid gap-4 lg:grid-cols-[1.55fr_0.9fr]">
         <EmptyState
           icon={ReceiptText}
           eyebrow="No contribution events"
@@ -186,11 +187,9 @@ export function MyContributions() {
           }
         />
 
-        <Card className="p-5 sm:p-6">
-          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-faint">
-            Data standard
-          </p>
-          <h2 className="mt-1.5 font-display text-xl font-semibold tracking-[-0.02em] text-ink">
+        <Card className="p-5 sm:p-6" interactive>
+          <p className="type-eyebrow text-faint">Data standard</p>
+          <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
             Real balances, real events
           </h2>
           <ul className="mt-4 space-y-3 text-xs leading-relaxed text-ink-soft">
@@ -228,7 +227,7 @@ export function MyContributions() {
             <ArrowUpRight className="size-3" aria-hidden="true" />
           </a>
         </Card>
-      </div>
+      </Reveal>
     </PageContainer>
   )
 }

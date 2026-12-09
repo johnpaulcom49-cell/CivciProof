@@ -40,7 +40,7 @@ export function LogoMark({ className, size = 40 }) {
           strokeLinejoin="round"
         />
       </svg>
-      <span className="absolute right-[16%] top-[13%] size-1 rounded-full bg-gold-300 shadow-[0_0_6px_rgba(239,209,136,0.9)]" />
+      <span className="absolute right-[16%] top-[13%] size-1 rounded-full bg-lime-300 shadow-[0_0_6px_rgba(239,209,136,0.9)]" />
     </span>
   )
 }

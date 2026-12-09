@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { buttonStyles } from '@/components/common/Button'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { Reveal } from '@/components/motion/MotionPrimitives'
 
 const recordSections = [
   {
@@ -73,7 +74,7 @@ export function ProjectDetails() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1.5fr_0.9fr]">
+      <Reveal className="grid gap-4 lg:grid-cols-[1.5fr_0.9fr]">
         <EmptyState
           icon={MapPin}
           eyebrow="No indexed record"
@@ -98,17 +99,15 @@ export function ProjectDetails() {
           }
         />
 
-        <Card className="p-5 sm:p-6">
+        <Card className="p-5 sm:p-6" interactive>
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-faint">
-                Project record
-              </p>
-              <h2 className="mt-1.5 font-display text-xl font-semibold tracking-[-0.02em] text-ink">
+              <p className="type-eyebrow text-faint">Project record</p>
+              <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
                 What this page will resolve
               </h2>
             </div>
-            <span className="grid size-9 place-items-center rounded-xl bg-brand-50 text-brand-700">
+            <span className="grid size-9 place-items-center rounded-xl bg-mint text-brand-700">
               <BadgeCheck className="size-4" aria-hidden="true" />
             </span>
           </div>
@@ -139,7 +138,7 @@ export function ProjectDetails() {
             deployed contract.
           </p>
         </Card>
-      </div>
+      </Reveal>
     </PageContainer>
   )
 }

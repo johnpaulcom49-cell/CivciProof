@@ -114,10 +114,10 @@ export function Settings() {
         <Card className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-faint">
+              <p className="type-eyebrow text-faint">
                 Connectivity
               </p>
-              <h2 className="mt-1.5 font-display text-xl font-semibold tracking-[-0.02em] text-ink">
+              <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
                 Network configuration
               </h2>
             </div>
@@ -218,14 +218,14 @@ export function Settings() {
         <Card className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-faint">
+              <p className="type-eyebrow text-faint">
                 Account access
               </p>
-              <h2 className="mt-1.5 font-display text-xl font-semibold tracking-[-0.02em] text-ink">
+              <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
                 Wallet & balance
               </h2>
             </div>
-            <span className="grid size-9 place-items-center rounded-xl bg-brand-50 text-brand-700">
+            <span className="grid size-9 place-items-center rounded-xl bg-mint text-brand-700">
               <Wallet className="size-4" aria-hidden="true" />
             </span>
           </div>
@@ -265,7 +265,7 @@ export function Settings() {
 
               <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-line p-4">
                 <div>
-                  <p className="text-[0.62rem] font-semibold uppercase tracking-[0.17em] text-faint">
+                  <p className="type-eyebrow text-faint">
                     {appConfig.token.symbol} balance
                   </p>
                   <div className="mt-2 flex items-baseline gap-1.5">
@@ -392,10 +392,10 @@ export function Settings() {
         <Card className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-faint">
+              <p className="type-eyebrow text-faint">
                 Deployment readiness
               </p>
-              <h2 className="mt-1.5 font-display text-xl font-semibold tracking-[-0.02em] text-ink">
+              <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
                 Contract addresses
               </h2>
             </div>
@@ -439,12 +439,12 @@ export function Settings() {
             />
           </div>
 
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-gold-200/70 bg-gold-100/45 p-3.5">
+          <div className="mt-4 flex items-start gap-2 rounded-xl border border-lime-300/70 bg-lime-100/55 p-3.5">
             <AlertTriangle
-              className="mt-0.5 size-3.5 shrink-0 text-gold-600"
+              className="mt-0.5 size-3.5 shrink-0 text-lime-600"
               aria-hidden="true"
             />
-            <p className="text-[0.67rem] leading-relaxed text-gold-600">
+            <p className="text-[0.67rem] leading-relaxed text-lime-600">
               Contracts will be deployed to QDay Aevum testnet only. Verify every
               address against the official QDay links before approving a
               transaction.
@@ -455,14 +455,14 @@ export function Settings() {
         <Card className="bg-surface-raised p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-faint">
+              <p className="type-eyebrow text-faint">
                 Data integrity
               </p>
-              <h2 className="mt-1.5 font-display text-xl font-semibold tracking-[-0.02em] text-ink">
+              <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
                 Environment & safeguards
               </h2>
             </div>
-            <span className="grid size-9 place-items-center rounded-xl bg-brand-50 text-brand-700">
+            <span className="grid size-9 place-items-center rounded-xl bg-mint text-brand-700">
               <ShieldCheck className="size-4" aria-hidden="true" />
             </span>
           </div>

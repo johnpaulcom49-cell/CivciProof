@@ -20,9 +20,11 @@ import {
 import appConfig, { isEscrowConfigured } from '@/config/env'
 import { Badge } from '@/components/common/Badge'
 import { Card } from '@/components/common/Card'
+import { SectionHeader } from '@/components/common/SectionHeader'
 import { StatCard } from '@/components/common/StatCard'
 import { buttonStyles } from '@/components/common/Button'
 import { PageContainer } from '@/components/layout/PageContainer'
+import { Reveal, StaggerGroup, StaggerItem } from '@/components/motion/MotionPrimitives'
 import { useNetwork } from '@/context/NetworkContext'
 import { shortenAddress, formatInteger } from '@/utils/format'
 import { cn } from '@/utils/cn'
@@ -128,7 +130,7 @@ function LiveNetworkPanel() {
       <div className="relative mt-4">
         <NetworkRow label="Settlement asset" loading={loading}>
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-1.5 rounded-full bg-gold-300" />
+            <span className="size-1.5 rounded-full bg-lime-300" />
             {snapshot?.token?.symbol || appConfig.token.symbol}
           </span>
         </NetworkRow>
@@ -144,8 +146,8 @@ function LiveNetworkPanel() {
               {shortenAddress(appConfig.contracts.escrow, 6, 4)}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-gold-300">
-              <span className="size-1.5 rounded-full bg-gold-400" />
+            <span className="inline-flex items-center gap-1.5 text-lime-300">
+              <span className="size-1.5 rounded-full bg-lime-400" />
               Not deployed
             </span>
           )}
@@ -215,15 +217,15 @@ export function Dashboard() {
 
         <div className="relative grid gap-10 p-6 sm:p-9 lg:grid-cols-[1.18fr_0.82fr] lg:items-center lg:p-11">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-brand-400/20 bg-brand-400/10 px-3 py-1.5 text-[0.63rem] font-semibold uppercase tracking-[0.15em] text-brand-200">
+            <div className="inline-flex items-center gap-2 rounded-full border border-lime-300/20 bg-lime-400/10 px-3 py-1.5 text-[0.63rem] font-semibold uppercase tracking-[0.15em] text-lime-300">
               <Sparkles className="size-3" aria-hidden="true" />
               Built for community infrastructure
             </div>
 
-            <h1 className="mt-5 max-w-2xl font-display text-[2.6rem] font-semibold leading-[0.98] tracking-[-0.035em] sm:text-[3.4rem] lg:text-[3.65rem]">
+            <h1 className="type-display mt-5 max-w-2xl">
               Community verified.
               <br />
-              <span className="text-brand-300">Transparently funded.</span>
+              <span className="text-lime-300">Transparently funded.</span>
             </h1>
 
             <p className="mt-5 max-w-xl text-sm leading-relaxed text-white/55 sm:text-[0.95rem]">
@@ -237,7 +239,7 @@ export function Dashboard() {
               <Link
                 to="/projects"
                 className={buttonStyles({
-                  variant: 'primary',
+                  variant: 'lime',
                   size: 'lg',
                 })}
               >
@@ -255,16 +257,16 @@ export function Dashboard() {
 
             <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2.5 border-t border-white/8 pt-5 text-[0.67rem] text-white/40">
               <span className="inline-flex items-center gap-1.5">
-                <Network className="size-3.5 text-brand-300/70" aria-hidden="true" />
+                <Network className="size-3.5 text-lime-300/70" aria-hidden="true" />
                 {appConfig.chain.name}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Coins className="size-3.5 text-gold-300/70" aria-hidden="true" />
+                <Coins className="size-3.5 text-lime-300/70" aria-hidden="true" />
                 {appConfig.token.symbol} settlement
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck
-                  className="size-3.5 text-brand-300/70"
+                  className="size-3.5 text-lime-300/70"
                   aria-hidden="true"
                 />
                 Non-custodial escrow
@@ -276,100 +278,112 @@ export function Dashboard() {
         </div>
       </section>
 
-      <section
+      <StaggerGroup
+        as="section"
         className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
         aria-label="Platform readiness"
+        stagger={0.06}
       >
-        <StatCard
-          label="Settlement asset"
-          value={snapshot?.token?.symbol || appConfig.token.symbol}
-          hint="ERC-20 stablecoin on QDay Aevum"
-          icon={Coins}
-        />
-        <StatCard
-          label="Network"
-          value={appConfig.chain.shortName}
-          hint={`Chain ${snapshot?.chainId ?? appConfig.chain.id} · public testnet`}
-          icon={Network}
-        />
-        <StatCard
-          label="Escrow contract"
-          value={isEscrowConfigured ? 'Configured' : 'Not deployed'}
-          hint={
-            isEscrowConfigured
-              ? 'Address supplied through environment config'
-              : 'Arrives with the escrow build stage'
-          }
-          icon={ShieldCheck}
-          valueClassName="text-[1.35rem]"
-        />
-        <StatCard
-          label="Network data"
-          value={network.status === 'error' ? 'Offline' : 'Live reads'}
-          hint="No simulated balances or fake transactions"
-          icon={Wifi}
-        />
-      </section>
+        <StaggerItem className="h-full">
+          <StatCard
+            label="Settlement asset"
+            value={snapshot?.token?.symbol || appConfig.token.symbol}
+            hint="ERC-20 stablecoin on QDay Aevum"
+            icon={Coins}
+            className="h-full"
+          />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <StatCard
+            label="Network"
+            value={appConfig.chain.shortName}
+            hint={`Chain ${snapshot?.chainId ?? appConfig.chain.id} · public testnet`}
+            icon={Network}
+            className="h-full"
+          />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <StatCard
+            label="Escrow contract"
+            value={isEscrowConfigured ? 'Configured' : 'Not deployed'}
+            hint={
+              isEscrowConfigured
+                ? 'Address supplied through environment config'
+                : 'Arrives with the escrow build stage'
+            }
+            icon={ShieldCheck}
+            valueClassName="text-[1.35rem]"
+            className="h-full"
+          />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <StatCard
+            label="Network data"
+            value={network.status === 'error' ? 'Offline' : 'Live reads'}
+            hint="No simulated balances or fake transactions"
+            icon={Wifi}
+            className="h-full"
+          />
+        </StaggerItem>
+      </StaggerGroup>
 
       <section id="how-it-works" className="mt-12 scroll-mt-24 sm:mt-16">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-[0.63rem] font-semibold uppercase tracking-[0.2em] text-brand-700">
-              How CivicProof works
-            </p>
-            <h2 className="mt-2 font-display text-3xl font-semibold tracking-[-0.025em] text-ink sm:text-[2.35rem]">
-              A funding path built on proof, not promises.
-            </h2>
-          </div>
-          <p className="max-w-sm text-xs leading-relaxed text-muted sm:text-right">
-            Every project is designed around the same sequence: define the work,
-            fund it transparently, verify it together, release it once.
-          </p>
-        </div>
+        <Reveal>
+          <SectionHeader
+            eyebrow="How CivicProof works"
+            title="A funding path built on proof, not promises."
+            action={
+              <p className="max-w-sm text-xs leading-relaxed text-muted sm:text-right">
+                Every project is designed around the same sequence: define the
+                work, fund it transparently, verify it together, release it once.
+              </p>
+            }
+          />
+        </Reveal>
 
-        <div className="mt-6 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <StaggerGroup className="mt-6 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           {steps.map((step) => {
             const Icon = step.icon
             return (
-              <div
-                key={step.number}
-                className="group relative overflow-hidden rounded-2xl border border-line bg-surface p-5 shadow-soft transition duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lift"
-              >
-                <div className="flex items-start justify-between">
-                  <span className="grid size-10 place-items-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700">
-                    <Icon className="size-[1.1rem]" aria-hidden="true" />
-                  </span>
-                  <span className="font-display text-2xl font-semibold text-line-strong transition group-hover:text-brand-200">
-                    {step.number}
-                  </span>
+              <StaggerItem key={step.number} className="h-full">
+                <div className="group relative h-full overflow-hidden rounded-2xl border border-line bg-surface p-5 shadow-soft transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lift">
+                  <div className="flex items-start justify-between">
+                    <span className="grid size-10 place-items-center rounded-xl border border-brand-100 bg-mint text-brand-700">
+                      <Icon className="size-[1.1rem]" aria-hidden="true" />
+                    </span>
+                    <span className="font-display text-2xl font-bold text-line-strong transition group-hover:text-brand-200">
+                      {step.number}
+                    </span>
+                  </div>
+                  <h3 className="mt-4 text-sm font-semibold text-ink">
+                    {step.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                    {step.description}
+                  </p>
                 </div>
-                <h3 className="mt-4 text-sm font-semibold text-ink">
-                  {step.title}
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                  {step.description}
-                </p>
-              </div>
+              </StaggerItem>
             )
           })}
-        </div>
+        </StaggerGroup>
 
-        <div className="mt-4 flex items-start gap-3 rounded-2xl border border-gold-200/70 bg-gold-100/45 px-4 py-3.5">
+        <Reveal className="mt-4 flex items-start gap-3 rounded-2xl border border-lime-300/70 bg-lime-100/55 px-4 py-3.5">
           <ShieldCheck
-            className="mt-0.5 size-4 shrink-0 text-gold-600"
+            className="mt-0.5 size-4 shrink-0 text-lime-600"
             aria-hidden="true"
           />
-          <p className="text-[0.72rem] leading-relaxed text-gold-600">
+          <p className="text-[0.72rem] leading-relaxed text-lime-600">
             <span className="font-semibold">Evidence has limits.</span> Uploaded
             photographs support a community review; they do not independently
             prove physical work quality or completion. Release decisions follow
             the project&apos;s agreed verification conditions.
           </p>
-        </div>
+        </Reveal>
       </section>
 
-      <section className="mt-10 grid gap-4 lg:grid-cols-[1.45fr_1fr]">
-        <Card className="relative overflow-hidden p-6 sm:p-8">
+      <StaggerGroup className="mt-10 grid gap-4 lg:grid-cols-[1.45fr_1fr]">
+        <StaggerItem className="h-full">
+          <Card className="relative h-full overflow-hidden p-6 sm:p-8" interactive>
           <div
             className="absolute -right-20 -top-20 size-56 rounded-full bg-brand-50"
             aria-hidden="true"
@@ -421,45 +435,48 @@ export function Dashboard() {
             </div>
           </div>
         </Card>
+        </StaggerItem>
 
-        <div className="relative overflow-hidden rounded-3xl bg-pine-950 p-6 text-white shadow-panel sm:p-7">
-          <div className="absolute inset-0 hero-glow opacity-70" aria-hidden="true" />
-          <div
-            className="absolute inset-0 bg-grid-fine opacity-30"
-            aria-hidden="true"
-          />
-          <div className="relative">
-            <p className="text-[0.6rem] font-semibold uppercase tracking-[0.19em] text-white/35">
-              Trust principles
-            </p>
-            <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em]">
-              Money follows agreement.
-            </h2>
-            <ul className="mt-5 space-y-4">
-              {principles.map((principle) => {
-                const Icon = principle.icon
-                return (
-                  <li key={principle.title} className="flex gap-3">
-                    <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg border border-white/8 bg-white/5 text-brand-300">
-                      <Icon className="size-3.5" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="text-[0.78rem] font-semibold text-white/90">
-                        {principle.title}
-                      </p>
-                      <p className="mt-0.5 text-[0.7rem] leading-relaxed text-white/40">
-                        {principle.description}
-                      </p>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
+        <StaggerItem className="h-full">
+          <div className="relative h-full overflow-hidden rounded-3xl bg-pine-950 p-6 text-white shadow-panel sm:p-7">
+            <div className="absolute inset-0 hero-glow opacity-70" aria-hidden="true" />
+            <div
+              className="absolute inset-0 bg-grid-fine opacity-30"
+              aria-hidden="true"
+            />
+            <div className="relative">
+              <p className="type-eyebrow text-white/35">
+                Trust principles
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-bold tracking-[-0.03em]">
+                Money follows agreement.
+              </h2>
+              <ul className="mt-5 space-y-4">
+                {principles.map((principle) => {
+                  const Icon = principle.icon
+                  return (
+                    <li key={principle.title} className="flex gap-3">
+                      <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg border border-white/8 bg-white/5 text-lime-300">
+                        <Icon className="size-3.5" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <p className="text-[0.78rem] font-semibold text-white/90">
+                          {principle.title}
+                        </p>
+                        <p className="mt-0.5 text-[0.7rem] leading-relaxed text-white/40">
+                          {principle.description}
+                        </p>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
           </div>
-        </div>
-      </section>
+        </StaggerItem>
+      </StaggerGroup>
 
-      <section className="mt-4 rounded-2xl border border-line bg-surface/70 px-4 py-3.5 sm:px-5">
+      <Reveal className="mt-4 rounded-2xl border border-line bg-surface/70 px-4 py-3.5 sm:px-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2.5">
             <Badge variant="brand" size="sm" dot>
@@ -484,7 +501,7 @@ export function Dashboard() {
             )}
           </div>
         </div>
-      </section>
+      </Reveal>
     </PageContainer>
   )
 }

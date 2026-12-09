@@ -16,8 +16,8 @@ licences; run `npx license-checker --summary` for a complete transitive audit.
 | `viem` | 2.58.10 | MIT | EVM wallet and RPC client |
 | `tailwindcss` | 4.3.5 | MIT | Utility-first CSS framework |
 | `@tailwindcss/vite` | 4.3.5 | MIT | Tailwind Vite integration |
-| `@fontsource-variable/inter` | 5.3.1 | OFL-1.1 | Self-hosted Inter typeface |
-| `@fontsource-variable/fraunces` | 5.3.1 | OFL-1.1 | Self-hosted Fraunces typeface |
+| `@fontsource-variable/inter` | 5.3.1 | OFL-1.1 | Self-hosted Inter body typeface |
+| `@fontsource-variable/manrope` | 5.3.2 | OFL-1.1 | Self-hosted Manrope display typeface |
 
 ## Development dependencies
 
@@ -46,7 +46,7 @@ licences; run `npx license-checker --summary` for a complete transitive audit.
 | QDay Aevum Testnet RPC | Public testnet service operated by QDay. Subject to QDay's terms. |
 | QDay block explorer | Public testnet explorer operated by QDay. |
 | Inter typeface | SIL Open Font License 1.1, via Fontsource. |
-| Fraunces typeface | SIL Open Font License 1.1, via Fontsource. |
+| Manrope typeface | SIL Open Font License 1.1, via Fontsource. |
 | Brand mark and favicon | Original CivicProof artwork included in this repository. |
 
 No analytics, advertising or tracking SDKs are included in this build.

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { cn } from '@/utils/cn'
 
@@ -17,6 +17,7 @@ export function Modal({
   const titleId = useId()
   const descriptionId = useId()
   const closeButtonRef = useRef(null)
+  const reduceMotion = useReducedMotion()
   const [portalTarget] = useState(() =>
     typeof document !== 'undefined' ? document.body : null,
   )
@@ -60,20 +61,43 @@ export function Modal({
       {open ? (
         <div className="fixed inset-0 z-[90] overflow-y-auto">
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={reduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            exit={reduceMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2 }}
             className="fixed inset-0 bg-pine-950/65 backdrop-blur-[3px]"
             onClick={onClose}
             aria-hidden="true"
           />
           <div className="flex min-h-full items-end justify-center p-0 sm:items-center sm:p-6">
             <motion.div
-              initial={{ opacity: 0, y: 24, scale: 0.985 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.985 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              initial={
+                reduceMotion
+                  ? false
+                  : {
+                      opacity: 0,
+                      y: 24,
+                      scale: 0.985,
+                    }
+              }
+              animate={{
+                opacity: 1,
+                y: 0,
+                scale: 1,
+              }}
+              exit={
+                reduceMotion
+                  ? undefined
+                  : {
+                      opacity: 0,
+                      y: 16,
+                      scale: 0.985,
+                    }
+              }
+              transition={{
+                duration: reduceMotion ? 0 : 0.24,
+                ease: [0.22, 1, 0.36, 1],
+              }}
               role="dialog"
               aria-modal="true"
               aria-labelledby={title ? titleId : undefined}
@@ -89,7 +113,7 @@ export function Modal({
                   {title ? (
                     <h2
                       id={titleId}
-                      className="font-display text-xl font-semibold tracking-[-0.02em] text-ink"
+                      className="font-display text-xl font-bold tracking-[-0.03em] text-ink"
                     >
                       {title}
                     </h2>

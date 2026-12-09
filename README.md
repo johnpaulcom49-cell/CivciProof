@@ -18,10 +18,13 @@ only after the community's agreed verification conditions are satisfied.
 This repository currently contains the Stage 1 application foundation:
 
 - React + Vite + JavaScript (JSX) application shell.
-- Tailwind CSS v4 design system (deep evergreen, warm paper, gold accent).
-- Responsive sidebar, top navigation, mobile drawer, page container.
-- Reusable buttons, cards, badges, modals, toasts, empty states, loaders,
-  stat cards, copy buttons and error boundary.
+- Tailwind CSS v4 design system (forest, mint and lime on warm off-white) with
+  Manrope headings and Inter body type.
+- Responsive sidebar, top navigation, mobile drawer, page container, page
+  transitions and scroll reveals.
+- Reusable buttons, cards, badges, status badges, form controls, dropdowns,
+  modals, toasts, empty states, loaders, stat cards, copy buttons and error
+  boundary.
 - React Router routes for all eight initial pages plus a 404 page.
 - Wallet-gated route protection with an honest disconnected / wrong-network
   gate.
@@ -50,9 +53,29 @@ build.
 | Icons | Lucide React |
 | Motion | Framer Motion |
 | Blockchain | viem (EIP-1193 wallet + QDay Aevum RPC reads) |
-| Fonts | Inter Variable and Fraunces Variable, self-hosted |
+| Fonts | Manrope Variable (display) and Inter Variable (body), self-hosted |
 | Contracts | Solidity + Foundry (workspace scaffolded) |
 | Linting | ESLint 10 + React Hooks / React Refresh plugins |
+
+---
+
+## Design system
+
+The complete visual language is documented in
+[`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md): palette, typography, spacing, radius,
+elevation, reusable components and motion rules.
+
+- **Palette** — forest `#153F35`, deep forest `#102F29`, mint `#E8F3EC`, lime
+  `#C7ED75`, warm off-white `#F7F8F5`, plus semantic status colors.
+- **Type** — Manrope for headings, Inter for body and UI.
+- **Components** — Button (`primary`, `secondary`, `outline`, `destructive`),
+  Card, Badge / `StatusBadge` (funding, verification, dispute, completed),
+  form controls, animated Dropdown, Modal and EmptyState.
+- **Motion** — Framer Motion page transitions, reveals, staggered collections,
+  hover and entrance/exit, all respecting `prefers-reduced-motion`.
+
+Design tokens live in `src/index.css` (Tailwind v4 CSS-first theme). Pages
+compose the shared primitives rather than defining local styles.
 
 ---
 
@@ -142,8 +165,9 @@ Civicproof/
 ├── public/                     Static assets and favicon
 ├── src/
 │   ├── components/
-│   │   ├── common/             Button, Card, Badge, Modal, toast UI, states…
-│   │   ├── layout/             AppLayout, Sidebar, Topbar, PageContainer…
+│   │   ├── common/             Button, Card, Badge, form fields, dropdowns…
+│   │   ├── layout/             AppLayout, Sidebar, Topbar, PageHeader…
+│   │   ├── motion/             Reveal, StaggerGroup, PageTransition
 │   │   └── wallet/             Wallet button, wallet modal, route gate
 │   ├── config/                 Environment config and navigation model
 │   ├── context/                Notification, wallet and network providers
@@ -155,6 +179,7 @@ Civicproof/
 │   └── main.jsx                Application entry point
 ├── contracts/                  Foundry workspace for Solidity contracts
 ├── .env.example                Documented environment template
+├── DESIGN_SYSTEM.md            Palette, type, components and motion rules
 ├── DEPENDENCIES.md             Third-party licenses
 └── README.md
 ```
