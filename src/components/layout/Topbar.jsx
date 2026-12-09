@@ -11,6 +11,9 @@ import appConfig from '@/config/env'
 import { getPageMeta } from '@/config/navigation'
 import { Badge } from '@/components/common/Badge'
 import { Dropdown, DropdownItem } from '@/components/common/Dropdown'
+import { MobileProjectSearch, ProjectSearch } from '@/components/layout/ProjectSearch'
+import { NotificationMenu } from '@/components/layout/NotificationMenu'
+import { ProfileMenu } from '@/components/layout/ProfileMenu'
 import { useNetwork } from '@/context/NetworkContext'
 import { WalletButton } from '@/components/wallet/WalletButton'
 import { formatInteger } from '@/utils/format'
@@ -27,36 +30,42 @@ export function Topbar({ onOpenSidebar }) {
 
   return (
     <header className="sticky top-0 z-30 border-b border-line/80 bg-canvas/85 backdrop-blur-xl">
-      <div className="flex h-[70px] items-center gap-3 px-4 sm:px-6 lg:px-10">
+      <div className="flex h-[70px] items-center gap-2 px-3 sm:px-6 lg:px-8">
         <button
           type="button"
           onClick={onOpenSidebar}
-          className="grid size-9 place-items-center rounded-xl border border-line bg-surface text-ink-soft shadow-sm transition hover:bg-surface-muted lg:hidden"
+          className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink-soft shadow-sm transition hover:bg-surface-muted lg:hidden"
           aria-label="Open navigation"
         >
           <Menu className="size-4.5" aria-hidden="true" />
         </button>
 
-        <div className="hidden items-center gap-2 text-[0.72rem] md:flex">
+        <div className="hidden min-w-0 items-center gap-2 text-[0.72rem] md:flex">
           <Link
             to="/"
-            className="font-medium text-muted transition hover:text-ink"
+            className="shrink-0 font-medium text-muted transition hover:text-ink"
           >
             CivicProof
           </Link>
-          <ChevronRight className="size-3 text-faint" aria-hidden="true" />
-          <span className="font-semibold text-ink-soft">{meta.label}</span>
+          <ChevronRight className="size-3 shrink-0 text-faint" aria-hidden="true" />
+          <span className="truncate font-semibold text-ink-soft">
+            {meta.label}
+          </span>
         </div>
 
-        <p className="truncate font-display text-lg font-bold tracking-[-0.03em] text-ink md:hidden">
+        <p className="min-w-0 truncate font-display text-base font-bold tracking-[-0.03em] text-ink md:hidden">
           {meta.label}
         </p>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <ProjectSearch className="mr-1 hidden lg:block" />
+
+          <MobileProjectSearch />
+
           <Dropdown
             align="end"
             ariaLabel="Network menu"
-            className="hidden sm:block"
+            className="hidden xl:block"
             panelClassName="w-[19.5rem]"
             trigger={({ open, toggle, panelId }) => (
               <button
@@ -90,10 +99,7 @@ export function Topbar({ onOpenSidebar }) {
                     )}
                   />
                 </span>
-                <span className="hidden lg:inline">
-                  {appConfig.chain.shortName}
-                </span>
-                <span className="lg:hidden">QDay</span>
+                <span>{appConfig.chain.shortName}</span>
                 <Badge
                   variant="brand"
                   size="xs"
@@ -172,7 +178,13 @@ export function Topbar({ onOpenSidebar }) {
             </div>
           </Dropdown>
 
-          <WalletButton />
+          <NotificationMenu />
+
+          <div className="hidden sm:block">
+            <WalletButton />
+          </div>
+
+          <ProfileMenu />
         </div>
       </div>
     </header>

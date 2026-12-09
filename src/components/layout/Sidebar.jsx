@@ -52,7 +52,7 @@ export function Sidebar({ open, onClose }) {
           </span>
           <div className="min-w-0">
             <p className="text-[0.58rem] font-semibold uppercase tracking-[0.17em] text-white/35">
-              Escrow workspace
+              Community workspace
             </p>
             <p className="truncate text-xs font-medium text-white/80">
               QDay Aevum · Testnet
@@ -158,7 +158,7 @@ export function Sidebar({ open, onClose }) {
       </div>
 
       <div className="px-5 pb-5 text-[0.56rem] font-medium uppercase tracking-[0.16em] text-white/22">
-        Foundation build · v0.1.0
+        CivicProof preview · v0.1.0
       </div>
     </aside>
   )

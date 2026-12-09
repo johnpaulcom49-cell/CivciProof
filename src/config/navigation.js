@@ -10,17 +10,17 @@ import {
 
 export const navigationGroups = [
   {
-    label: 'Overview',
+    label: 'Workspace',
     items: [
       {
-        label: 'Dashboard',
+        label: 'Overview',
         to: '/',
         icon: LayoutDashboard,
         end: true,
-        description: 'Platform overview and live testnet status',
+        description: 'Community overview and live testnet status',
       },
       {
-        label: 'Discover projects',
+        label: 'Discover Projects',
         to: '/projects',
         icon: Compass,
         description: 'Browse community infrastructure proposals',
@@ -31,21 +31,21 @@ export const navigationGroups = [
     label: 'Participate',
     items: [
       {
-        label: 'Create project',
+        label: 'Create Project',
         to: '/create-project',
         icon: CirclePlus,
         protected: true,
         description: 'Publish a project and define its verification plan',
       },
       {
-        label: 'My contributions',
+        label: 'My Contributions',
         to: '/contributions',
         icon: HandCoins,
         protected: true,
         description: 'Track tUSD8 contributions made from your wallet',
       },
       {
-        label: 'Verification centre',
+        label: 'Verification Center',
         to: '/verification',
         icon: ShieldCheck,
         protected: true,
@@ -57,7 +57,7 @@ export const navigationGroups = [
     label: 'Records',
     items: [
       {
-        label: 'Transaction history',
+        label: 'Transaction History',
         to: '/transactions',
         icon: ReceiptText,
         protected: true,
@@ -78,7 +78,7 @@ export const flatNavigation = navigationGroups.flatMap((group) => group.items)
 export function getPageMeta(pathname) {
   if (pathname.startsWith('/projects/')) {
     return {
-      label: 'Project details',
+      label: 'Project Details',
       description: 'Project overview, funding and verification state',
     }
   }

@@ -12,17 +12,17 @@ import {
   Wallet,
 } from 'lucide-react'
 import appConfig from '@/config/env'
-import { Badge } from '@/components/common/Badge'
+import { Badge, StatusBadge } from '@/components/common/Badge'
 import { Card } from '@/components/common/Card'
-import { EmptyState } from '@/components/common/EmptyState'
 import { Skeleton } from '@/components/common/Spinner'
 import { buttonStyles } from '@/components/common/Button'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Reveal, StaggerGroup, StaggerItem } from '@/components/motion/MotionPrimitives'
 import { useWallet } from '@/context/WalletContext'
+import { demoContributions } from '@/data/demoProjects'
 import { explorerAddressUrl } from '@/services/chain'
-import { formatTokenAmount, shortenAddress } from '@/utils/format'
+import { formatInteger, formatTokenAmount, shortenAddress } from '@/utils/format'
 import { cn } from '@/utils/cn'
 
 export function MyContributions() {
@@ -44,7 +44,7 @@ export function MyContributions() {
       <PageHeader
         eyebrow="Your activity"
         title="My contributions"
-        description="A wallet-scoped view of the tUSD8 you have committed to community infrastructure. Contribution rows will come from real escrow events only."
+        description="A wallet-scoped view of the tUSD8 you have committed to community infrastructure. The contribution rows below are clearly labelled sample data for interface preview."
         meta={
           <span className="inline-flex flex-wrap items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-[0.68rem] text-muted">
             <Wallet className="size-3.5 text-brand-600" aria-hidden="true" />
@@ -130,14 +130,22 @@ export function MyContributions() {
         <StaggerItem className="h-full">
           <div className="h-full rounded-2xl border border-line bg-surface p-5 shadow-soft transition-[border-color,box-shadow] duration-300 hover:border-brand-200 hover:shadow-lift">
             <div className="flex items-start justify-between">
-              <p className="type-eyebrow text-faint">Contributions indexed</p>
+              <p className="type-eyebrow text-faint">Sample contributions</p>
               <span className="grid size-7 place-items-center rounded-lg bg-mint text-brand-700">
                 <HandCoins className="size-3.5" aria-hidden="true" />
               </span>
             </div>
-            <p className="type-metric mt-4 text-ink">—</p>
+            <p className="type-metric mt-4 text-ink">
+              {formatInteger(
+                demoContributions.reduce(
+                  (sum, contribution) => sum + contribution.amount,
+                  0,
+                ),
+              )}
+            </p>
             <p className="mt-2 text-[0.65rem] leading-relaxed text-muted">
-              Activates with the escrow contract. No simulated totals.
+              tUSD8 across {demoContributions.length} preview rows — not escrow
+              events.
             </p>
           </div>
         </StaggerItem>
@@ -163,34 +171,86 @@ export function MyContributions() {
       </StaggerGroup>
 
       <Reveal className="mt-4 grid gap-4 lg:grid-cols-[1.55fr_0.9fr]">
-        <EmptyState
-          icon={ReceiptText}
-          eyebrow="No contribution events"
-          title="No contributions recorded yet"
-          description="When you fund a project, the escrow contract event will appear here with the amount, project, transaction hash and block. This build has not submitted any transactions on your behalf."
-          action={
-            <>
-              <Link
-                to="/projects"
-                className={buttonStyles({ variant: 'primary', size: 'md' })}
-              >
-                Discover projects
-                <ArrowRight className="size-3.5" aria-hidden="true" />
-              </Link>
-              <Link
-                to="/transactions"
-                className={buttonStyles({ variant: 'outline', size: 'md' })}
-              >
-                Transaction history
-              </Link>
-            </>
-          }
-        />
+        <Card className="p-5 sm:p-6" interactive>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="type-eyebrow text-faint">Preview ledger</p>
+                <Badge variant="lime" size="xs">
+                  Demo
+                </Badge>
+              </div>
+              <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
+                Recent sample contributions
+              </h2>
+            </div>
+            <span className="grid size-9 place-items-center rounded-xl bg-mint text-brand-700">
+              <ReceiptText className="size-4" aria-hidden="true" />
+            </span>
+          </div>
+
+          <ul className="mt-4 divide-y divide-line">
+            {demoContributions.map((contribution) => (
+              <li key={contribution.id}>
+                <Link
+                  to={`/projects/${contribution.projectId}`}
+                  className="group flex items-center gap-3 py-3.5"
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-muted text-brand-700 transition group-hover:bg-mint">
+                    <HandCoins className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-semibold text-ink transition group-hover:text-brand-800">
+                      {contribution.projectName}
+                    </span>
+                    <span className="mt-0.5 block text-[0.63rem] text-muted">
+                      {contribution.date} ·{' '}
+                      <StatusBadge
+                        status={
+                          contribution.status === 'Awaiting release'
+                            ? 'verification'
+                            : 'funding'
+                        }
+                        size="xs"
+                      >
+                        {contribution.status}
+                      </StatusBadge>
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block font-display text-sm font-bold text-ink">
+                      {formatInteger(contribution.amount)}
+                    </span>
+                    <span className="block text-[0.58rem] text-faint">
+                      tUSD8
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-4">
+            <Link
+              to="/projects"
+              className={buttonStyles({ variant: 'primary', size: 'sm' })}
+            >
+              Discover projects
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/transactions"
+              className={buttonStyles({ variant: 'outline', size: 'sm' })}
+            >
+              Transaction history
+            </Link>
+          </div>
+        </Card>
 
         <Card className="p-5 sm:p-6" interactive>
           <p className="type-eyebrow text-faint">Data standard</p>
           <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
-            Real balances, real events
+            Real balance, labelled preview rows
           </h2>
           <ul className="mt-4 space-y-3 text-xs leading-relaxed text-ink-soft">
             <li className="flex gap-2.5">
@@ -198,16 +258,16 @@ export function MyContributions() {
                 className="mt-0.5 size-3.5 shrink-0 text-brand-600"
                 aria-hidden="true"
               />
-              The tUSD8 balance above is read from the token contract for your
-              connected address.
+              The tUSD8 balance above is read live from the token contract for
+              your connected address.
             </li>
             <li className="flex gap-2.5">
               <ReceiptText
                 className="mt-0.5 size-3.5 shrink-0 text-brand-600"
                 aria-hidden="true"
               />
-              Contribution history is only populated from escrow events after
-              the contract is deployed.
+              Contribution rows in this preview are sample data and are not
+              escrow events.
             </li>
             <li className="flex gap-2.5">
               <ShieldCheck

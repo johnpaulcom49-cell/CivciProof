@@ -31,14 +31,21 @@ This repository currently contains the Stage 1 application foundation:
 - Real EIP-1193 wallet connection (MetaMask and other EVM providers), network
   add/switch and live tUSD8 balance reads.
 - Live QDay Aevum network reads: chain ID, latest block and tUSD8 metadata.
+- Dashboard, discovery and project-detail previews populated with four
+  **clearly labelled demo projects** (`Community Borehole Restoration`, `Solar
+  Streetlight Installation`, `Community Water Pipeline Repair` and `Rural Health
+  Centre Electricity Restoration`), plus sample contributions, activity and
+  transaction rows for visual development.
 - Environment-driven configuration and documented dependencies.
 - Foundry workspace scaffold for the upcoming escrow and registry contracts.
 
-**Not built yet (later stages):** escrow/registry Solidity contracts, project
-creation and discovery data, contributions, verification workflows and
-transaction indexing. Those screens show clear, honest empty states — there are
-**no seeded projects, fake transaction hashes or fictional balances** in this
-build.
+**Not built yet (later stages):** escrow/registry Solidity contracts, on-chain
+project creation, contributions, verification workflows and transaction
+indexing. Those areas still show clear, honest empty states. The four preview
+projects and their related rows are sample data marked **Demo** / **Sample** on
+every surface — they are not deployed contracts, escrow events or blockchain
+records, and they never seed a wallet balance. There are **no fake transaction
+hashes or fictional balances** in this build.
 
 ---
 
@@ -162,15 +169,18 @@ asks for a private key or seed phrase.
 
 ```text
 Civicproof/
-├── public/                     Static assets and favicon
+├── public/                     Static assets, favicon and demo imagery
 ├── src/
 │   ├── components/
 │   │   ├── common/             Button, Card, Badge, form fields, dropdowns…
 │   │   ├── layout/             AppLayout, Sidebar, Topbar, PageHeader…
 │   │   ├── motion/             Reveal, StaggerGroup, PageTransition
+│   │   ├── dashboard/          Featured project, activity, funding, transactions
+│   │   ├── projects/           Shared project card and funding progress
 │   │   └── wallet/             Wallet button, wallet modal, route gate
 │   ├── config/                 Environment config and navigation model
 │   ├── context/                Notification, wallet and network providers
+│   ├── data/                   Labelled demo projects and preview datasets
 │   ├── pages/                  Dashboard, Discover, Create, Details, etc.
 │   ├── services/               QDay chain reads and wallet network helpers
 │   ├── utils/                  Formatting, clipboard, class utilities
@@ -188,7 +198,7 @@ Civicproof/
 
 | Route | Page | Access |
 | --- | --- | --- |
-| `/` | Dashboard | Public |
+| `/` | Overview / Dashboard | Public |
 | `/projects` | Discover Projects | Public |
 | `/projects/:projectId` | Project Details | Public |
 | `/create-project` | Create Project | Wallet required |
@@ -208,20 +218,31 @@ renders.
 
 These rules are part of the product, not just engineering preferences:
 
-1. **No simulated on-chain data.** Project listings, balances, transactions and
-   verification cases only come from the chain once contracts exist.
-2. **No fake wallet balances.** The tUSD8 balance shown is a `balanceOf` read
+1. **Demo data is always labelled.** The four preview projects, sample
+   contributions, activity and transaction rows are interface-development data.
+   They carry `Demo` / `Sample` labels and are never presented as deployed
+   contracts, escrow events or blockchain records.
+2. **Preview data never enters live surfaces.** Demo content is kept separate
+   from live network reads and from wallet balances. The dashboard, network
+   menu and sidebar label which values are real.
+3. **No fake wallet balances.** The tUSD8 balance shown is a `balanceOf` read
    for the connected address.
-3. **No invented transactions.** Transaction history shows an empty state until
-   a real transaction is signed through the app.
-4. **Clear empty states.** Early-stage screens explain what is missing and why.
-5. **Photos are not proof.** Uploaded photographs support human verification;
+4. **No invented on-chain transactions.** Sample transaction rows use
+   `DEMO-` references that do not resolve on an explorer. Real rows appear only
+   after a transaction is signed through the app.
+5. **Clear empty states.** Areas without a deployed contract or real activity
+   explain what is missing and why.
+6. **Photos are not proof.** Uploaded photographs support human verification;
    they do not independently prove physical work quality or completion.
-6. **Testnet only.** No mainnet deployment and no real-value tokens.
+7. **Testnet only.** No mainnet deployment and no real-value tokens.
 
 Live network values on the dashboard are fetched from the configured QDay Aevum
 RPC. If the RPC is unavailable, the UI says so instead of falling back to
 fabricated values.
+
+Preview imagery is sourced from [Unsplash](https://unsplash.com) under the
+Unsplash License and stored locally in `public/demo/` so the interface does not
+depend on third-party image requests at runtime.
 
 ---
 
@@ -265,7 +286,7 @@ separately.
 
 | Stage | Scope | Status |
 | --- | --- | --- |
-| 1 | Foundation, design system, routing, wallet shell, live reads | Complete |
+| 1 | Foundation, design system, routing, wallet shell, live reads, labelled demo dashboard preview | Complete |
 | 2 | Escrow and registry smart contracts + tests | Next |
 | 3 | Project creation and on-chain publishing | Planned |
 | 4 | Discovery, funding and project details | Planned |
