@@ -120,7 +120,7 @@ export function Topbar({ onOpenSidebar }) {
             <div className="rounded-xl border border-brand-100/70 bg-mint/70 p-3">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="type-eyebrow text-brand-700">Connected network</p>
+                  <p className="type-eyebrow text-brand-700">CivicProof network</p>
                   <p className="mt-1 font-display text-sm font-bold tracking-[-0.02em] text-pine-900">
                     {appConfig.chain.name}
                   </p>

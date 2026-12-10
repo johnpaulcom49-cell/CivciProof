@@ -1,9 +1,14 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   ArrowUpRight,
   BadgeCheck,
   CircleDot,
+  ExternalLink,
   HandCoins,
   Info,
+  ReceiptText,
+  RefreshCw,
   ShieldCheck,
   Wallet,
 } from 'lucide-react'
@@ -19,10 +24,15 @@ import {
   StaggerItem,
 } from '@/components/motion/MotionPrimitives'
 import { TransactionActivity } from '@/components/dashboard/TransactionActivity'
+import { Button } from '@/components/common/Button'
 import { demoTransactions } from '@/data/demoProjects'
 import { useWallet } from '@/context/WalletContext'
-import { explorerAddressUrl } from '@/services/chain'
-import { shortenAddress } from '@/utils/format'
+import { explorerAddressUrl, explorerTxUrl } from '@/services/chain'
+import {
+  isEscrowConfigured,
+  readWalletEscrowActivity,
+} from '@/services/escrow'
+import { formatDateTime, formatTokenAmount, shortenAddress } from '@/utils/format'
 
 const futureEvents = [
   {
@@ -42,15 +52,140 @@ const futureEvents = [
   },
 ]
 
+function WalletEscrowActivity({ wallet, refreshKey, onRefresh }) {
+  const [state, setState] = useState({ status: 'idle', rows: [], error: '' })
+
+  useEffect(() => {
+    if (!isEscrowConfigured || !wallet.address) return undefined
+    let active = true
+    readWalletEscrowActivity(wallet.address)
+      .then((rows) => {
+        if (active) setState({ status: 'ready', rows, error: '' })
+      })
+      .catch((error) => {
+        if (active) {
+          setState({
+            status: 'error',
+            rows: [],
+            error:
+              error?.shortMessage ||
+              error?.message ||
+              'Wallet escrow activity could not be read.',
+          })
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [wallet.address, wallet.isCorrectNetwork, refreshKey])
+
+  if (!isEscrowConfigured) return null
+
+  const loading = state.status === 'idle'
+
+  return (
+    <Reveal className="mb-4">
+      <Card className="p-5 sm:p-6" interactive>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="type-eyebrow text-faint">Your wallet · escrow contract</p>
+            <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
+              Real escrow activity
+            </h2>
+            <p className="mt-1 max-w-xl text-[0.68rem] leading-relaxed text-muted">
+              Contributions, votes, disputes, refunds and contractor payments
+              acted on by this wallet, read directly from contract events.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRefresh}
+            disabled={loading}
+          >
+            <RefreshCw
+              className={`size-3.5 ${loading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            Refresh
+          </Button>
+        </div>
+
+        {loading ? (
+          <div className="mt-4 space-y-2">
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="h-12 animate-pulse rounded-xl border border-line bg-surface-raised" />
+            ))}
+          </div>
+        ) : state.status === 'error' ? (
+          <p className="mt-4 rounded-xl border border-danger-100 bg-danger-50 px-3 py-2.5 text-[0.68rem] leading-relaxed text-danger-600">
+            {state.error}
+          </p>
+        ) : state.rows.length ? (
+          <ul className="mt-4 divide-y divide-line">
+            {state.rows.map((row) => (
+              <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div className="min-w-0">
+                  <p className="text-[0.72rem] font-semibold text-ink">
+                    {row.type}
+                    <span className="font-normal text-muted"> · {row.projectName}</span>
+                  </p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[0.6rem] text-faint">
+                    {row.date ? <span>{formatDateTime(row.date)}</span> : null}
+                    <Link
+                      to={`/projects/${row.projectRouteId}`}
+                      className="font-semibold text-brand-700 hover:text-brand-600"
+                    >
+                      View project
+                    </Link>
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  {row.amount !== null && row.amount !== undefined ? (
+                    <span className="text-[0.7rem] font-semibold text-ink">
+                      {formatTokenAmount(row.amountRaw ?? row.amount, {
+                        maximumFractionDigits: 6,
+                      })}{' '}
+                      tUSD8
+                    </span>
+                  ) : null}
+                  {row.hash ? (
+                    <a
+                      href={explorerTxUrl(row.hash)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-mono text-[0.62rem] font-semibold text-brand-700 underline decoration-brand-300 underline-offset-2 hover:text-brand-600"
+                    >
+                      {shortenAddress(row.hash, 8, 6)}
+                      <ExternalLink className="size-3" aria-hidden="true" />
+                    </a>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 flex items-start gap-2 rounded-xl border border-dashed border-line-strong bg-surface-raised px-3 py-3 text-[0.68rem] leading-relaxed text-muted">
+            <ReceiptText className="mt-0.5 size-3.5 shrink-0 text-faint" aria-hidden="true" />
+            No escrow transactions by this wallet yet. Contributions, votes and
+            refunds you sign will appear here with explorer links.
+          </p>
+        )}
+      </Card>
+    </Reveal>
+  )
+}
+
 export function TransactionHistory() {
   const wallet = useWallet()
+  const [refreshKey, setRefreshKey] = useState(0)
 
   return (
     <PageContainer>
       <PageHeader
         eyebrow="On-chain activity"
         title="Transaction history"
-        description="A preview ledger for interface development, paired with live wallet and network status. Sample rows are clearly labelled and do not represent on-chain transactions."
+        description="Real escrow activity for your wallet from contract events, paired with a clearly labelled demo preview ledger for interface development."
         meta={
           <span className="inline-flex flex-wrap items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-[0.68rem] text-muted">
             <Wallet className="size-3.5 text-brand-600" aria-hidden="true" />
@@ -79,15 +214,22 @@ export function TransactionHistory() {
         }
       />
 
+      <WalletEscrowActivity
+        wallet={wallet}
+        refreshKey={refreshKey}
+        onRefresh={() => setRefreshKey((value) => value + 1)}
+      />
+
       <Reveal className="mb-4 flex items-start gap-3 rounded-2xl border border-lime-300/70 bg-lime-100/55 px-4 py-3.5">
         <Info
           className="mt-0.5 size-4 shrink-0 text-lime-600"
           aria-hidden="true"
         />
         <p className="text-[0.72rem] leading-relaxed text-lime-600">
-          <span className="font-semibold">Demo preview.</span> Transaction rows
-          on this page are sample data. Your wallet address, chain ID and
-          explorer link below are real QDay Aevum Testnet reads.
+          <span className="font-semibold">Demo preview below.</span> The sample
+          ledger rows further down are interface demo data. Your wallet
+          address, chain ID, explorer link and the escrow activity above are
+          real QDay Aevum Testnet reads.
         </p>
       </Reveal>
 

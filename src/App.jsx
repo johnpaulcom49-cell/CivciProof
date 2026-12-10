@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect } from 'react'
 import { MotionConfig } from 'framer-motion'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
-import { Spinner } from '@/components/common/Spinner'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { RequireWallet } from '@/components/wallet/RequireWallet'
@@ -15,6 +14,7 @@ const DiscoverProjects = lazy(() => import('@/pages/DiscoverProjects'))
 const ProjectDetails = lazy(() => import('@/pages/ProjectDetails'))
 const CreateProject = lazy(() => import('@/pages/CreateProject'))
 const MyContributions = lazy(() => import('@/pages/MyContributions'))
+const RefundCenter = lazy(() => import('@/pages/RefundCenter'))
 const VerificationCenter = lazy(() => import('@/pages/VerificationCenter'))
 const TransactionHistory = lazy(() => import('@/pages/TransactionHistory'))
 const Settings = lazy(() => import('@/pages/Settings'))
@@ -33,8 +33,20 @@ function ScrollToTop() {
 function PageFallback() {
   return (
     <PageContainer>
-      <div className="grid min-h-[55vh] place-items-center">
-        <Spinner size="lg" label="Loading workspace" />
+      <div role="status" aria-label="Loading workspace">
+        <div className="h-4 w-32 animate-pulse rounded-full bg-surface-muted" />
+        <div className="mt-3 h-9 w-64 max-w-full animate-pulse rounded-xl bg-surface-muted" />
+        <div className="mt-2 h-4 w-96 max-w-full animate-pulse rounded-full bg-surface-muted" />
+        <div className="mt-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((index) => (
+            <div
+              key={index}
+              className="h-52 animate-pulse rounded-3xl border border-line bg-surface-raised"
+              aria-hidden="true"
+            />
+          ))}
+        </div>
+        <span className="sr-only">Loading workspace</span>
       </div>
     </PageContainer>
   )
@@ -51,7 +63,7 @@ export function App() {
         <NotificationProvider>
           <WalletProvider>
             <NetworkProvider>
-              <BrowserRouter>
+              <BrowserRouter basename={import.meta.env.BASE_URL}>
                 <ScrollToTop />
                 <Routes>
                   <Route element={<AppLayout />}>
@@ -73,6 +85,10 @@ export function App() {
                       <Route
                         path="contributions"
                         element={withSuspense(<MyContributions />)}
+                      />
+                      <Route
+                        path="refunds"
+                        element={withSuspense(<RefundCenter />)}
                       />
                       <Route
                         path="verification"

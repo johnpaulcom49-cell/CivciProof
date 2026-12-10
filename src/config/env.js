@@ -8,6 +8,11 @@ const parseDecimals = (value, fallback) => {
   return Number.isFinite(parsed) && parsed >= 0 && parsed <= 36 ? parsed : fallback
 }
 
+const parseBlockNumber = (value, fallback = 0) => {
+  const parsed = Number.parseInt(value ?? '', 10)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback
+}
+
 const readString = (value, fallback = '') => {
   const normalized = typeof value === 'string' ? value.trim() : ''
   return normalized || fallback
@@ -23,6 +28,8 @@ export const appConfig = Object.freeze({
   chain: Object.freeze({
     id: parseChainId(import.meta.env.VITE_CHAIN_ID, 44005),
     name: readString(import.meta.env.VITE_CHAIN_NAME, 'QDay Aevum Testnet'),
+    // Canonical EIP-3085 chainName published by QDay's official docs.
+    walletName: readString(import.meta.env.VITE_CHAIN_WALLET_NAME, 'QDay Aevum'),
     shortName: 'QDay Aevum',
     rpcUrl: readString(
       import.meta.env.VITE_RPC_URL,
@@ -58,6 +65,12 @@ export const appConfig = Object.freeze({
     escrow: readString(
       import.meta.env.VITE_CIVICPROOF_CONTRACT_ADDRESS,
       '',
+    ),
+    // The block where the escrow was deployed. Used as the lower bound for
+    // event history queries so the app does not scan the entire test chain.
+    deploymentBlock: parseBlockNumber(
+      import.meta.env.VITE_CIVICPROOF_DEPLOYMENT_BLOCK,
+      0,
     ),
   }),
   links: Object.freeze({

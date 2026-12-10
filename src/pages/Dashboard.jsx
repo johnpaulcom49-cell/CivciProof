@@ -190,7 +190,7 @@ function WelcomeHero() {
               aria-valuemax={100}
             >
               <div
-                className="h-full rounded-full bg-gradient-to-r from-brand-400 via-lime-400 to-lime-300"
+                className="h-full rounded-full bg-gradient-to-r from-brand-400 via-lime-400 to-lime-300 transition-[width] duration-700 ease-out"
                 style={{ width: `${overallPercent}%` }}
               />
             </div>

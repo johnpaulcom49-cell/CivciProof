@@ -343,17 +343,6 @@ export function saveLocalProjectDraft({ form, evidence, existingId = null }) {
   return project
 }
 
-/**
- * Placeholder for the later Solidity integration. It must only resolve after a
- * successful transaction receipt; the UI should not infer publication from a
- * submitted wallet prompt.
- */
-export async function publishProjectToContract() {
-  throw new Error(
-    'On-chain publishing is not enabled yet. The registry and escrow contracts are not deployed.',
-  )
-}
-
 export function getProjectPublicationLabel(project) {
   if (project?.publication?.onChain) {
     return 'Published on-chain'

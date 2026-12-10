@@ -9,6 +9,10 @@
 export const DEMO_DATA_NOTICE =
   'Sample data for interface preview — not on-chain records.'
 
+// Respect the Vite base path so the same build works at a domain root and
+// under a subpath (e.g. GitHub Pages project sites).
+const BASE = import.meta.env.BASE_URL || '/'
+
 export const demoProjects = [
   {
     id: 'community-borehole-restoration',
@@ -16,7 +20,7 @@ export const demoProjects = [
     community: 'Kisumu Water Trust',
     location: 'Kisumu County, Kenya',
     category: 'Water & boreholes',
-    image: '/demo/borehole.jpg',
+    image: `${BASE}demo/borehole.jpg`,
     imageAlt:
       'Children standing beside a restored community hand-pump borehole in a rural village',
     summary:
@@ -43,7 +47,7 @@ export const demoProjects = [
     community: 'Ibadan Neighbourhood Assembly',
     location: 'Ibadan, Nigeria',
     category: 'Energy & electrical',
-    image: '/demo/solar-streetlight.jpg',
+    image: `${BASE}demo/solar-streetlight.jpg`,
     imageAlt:
       'A solar-powered streetlight with a photovoltaic panel against a clear blue sky',
     summary:
@@ -70,7 +74,7 @@ export const demoProjects = [
     community: 'Msambweni Community Coalition',
     location: 'Kwale County, Kenya',
     category: 'Water & boreholes',
-    image: '/demo/water-pipeline.jpg',
+    image: `${BASE}demo/water-pipeline.jpg`,
     imageAlt:
       'New blue water pipes and valves laid in a fresh trench during a pipeline repair',
     summary:
@@ -97,7 +101,7 @@ export const demoProjects = [
     community: 'Ntcheu Health Alliance',
     location: 'Ntcheu District, Malawi',
     category: 'Public facilities',
-    image: '/demo/health-centre.jpg',
+    image: `${BASE}demo/health-centre.jpg`,
     imageAlt:
       'Solar panel canopy beside a community building in a rural village',
     summary:

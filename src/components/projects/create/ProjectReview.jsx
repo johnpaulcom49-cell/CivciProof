@@ -70,15 +70,15 @@ export function ProjectReview({
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div>
             <Badge variant="darkBrand" size="sm" dot>
-              Local draft only
+              Draft or on-chain
             </Badge>
             <h3 className="mt-2.5 font-display text-xl font-bold tracking-[-0.03em]">
               Review the complete record
             </h3>
             <p className="mt-1.5 max-w-xl text-[0.72rem] leading-relaxed text-white/50">
-              Saving creates a draft in this browser. No wallet prompt is
-              opened, no transaction is sent and nothing is written to QDay
-              Aevum.
+              Save keeps a browser-local draft. Publish sends a real
+              transaction that creates the project in the CivicProof escrow
+              contract on QDay Aevum, where funding is held until verification.
             </p>
           </div>
           <div className="text-right">
@@ -217,7 +217,7 @@ export function ProjectReview({
               Before you save
             </h3>
             <p className="mt-0.5 text-[0.65rem] text-muted">
-              Required confirmations for this local draft.
+              Required before saving a draft or publishing on-chain.
             </p>
           </div>
         </div>
@@ -232,12 +232,12 @@ export function ProjectReview({
             {
               key: 'localDraft',
               title: 'I understand this is a browser-local draft',
-              text: 'Saving does not deploy a contract, submit a transaction or permanently store the evidence.',
+              text: 'Saving does not deploy a contract. Publishing separately sends a real transaction that creates the project in escrow and cannot be erased from the blockchain.',
             },
             {
               key: 'eligibility',
               title: 'Verifier eligibility must be confirmed before voting',
-              text: 'Named verifier addresses are proposed reviewers. The contract must confirm eligibility before any vote counts.',
+              text: 'Named verifier addresses are registered reviewers. The escrow contract enforces one vote per verifier and rejects the creator and contractor as reviewers.',
             },
           ].map((item) => {
             const checked = Boolean(confirmations[item.key])

@@ -71,6 +71,15 @@ export const FUNDING_STATUSES = [
       'Evidence is under community review. Authorized verifiers can approve or reject.',
   },
   {
+    value: 'challenge_period',
+    label: 'Challenge Period',
+    variant: 'pending',
+    dotClassName: 'bg-warning-500',
+    barClassName: 'bg-warning-500',
+    description:
+      'The verifier threshold was met. Funds remain in escrow until the challenge period ends.',
+  },
+  {
     value: 'disputed',
     label: 'Disputed',
     variant: 'dispute',
@@ -96,6 +105,15 @@ export const FUNDING_STATUSES = [
     barClassName: 'bg-warning-500',
     description:
       'Contributors can claim a refund from the contract for this project.',
+  },
+  {
+    value: 'cancelled',
+    label: 'Cancelled',
+    variant: 'neutral',
+    dotClassName: 'bg-faint',
+    barClassName: 'bg-line-strong',
+    description:
+      'The creator cancelled the project before any contributions were received.',
   },
 ]
 

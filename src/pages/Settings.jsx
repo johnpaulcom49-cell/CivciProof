@@ -22,6 +22,7 @@ import { CopyButton } from '@/components/common/CopyButton'
 import { Skeleton } from '@/components/common/Spinner'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { TokenTransfer } from '@/components/wallet/TokenTransfer'
 import { useNetwork } from '@/context/NetworkContext'
 import { useWallet } from '@/context/WalletContext'
 import { explorerAddressUrl } from '@/services/chain'
@@ -79,6 +80,10 @@ export function Settings() {
   const isBalanceLoading =
     wallet.isConnected &&
     (wallet.balanceStatus === 'idle' || wallet.balanceStatus === 'loading')
+  const isNativeBalanceLoading =
+    wallet.isConnected &&
+    (wallet.nativeBalanceStatus === 'idle' ||
+      wallet.nativeBalanceStatus === 'loading')
 
   const handleSwitch = async () => {
     setSwitching(true)
@@ -297,13 +302,33 @@ export function Settings() {
                   onClick={handleRefresh}
                   disabled={refreshing}
                   className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-muted transition hover:bg-surface-muted hover:text-ink disabled:opacity-50"
-                  aria-label="Refresh token balance"
+                  aria-label="Refresh token balances"
                 >
                   <RefreshCw
                     className={cn('size-3.5', refreshing && 'animate-spin')}
                     aria-hidden="true"
                   />
                 </button>
+              </div>
+
+              <div className="mt-2 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface-raised px-4 py-3">
+                <div>
+                  <p className="type-eyebrow text-faint">
+                    {appConfig.chain.nativeCurrency.symbol} gas balance
+                  </p>
+                  <p className="mt-1 font-mono text-sm font-semibold text-ink">
+                    {isNativeBalanceLoading
+                      ? 'Reading…'
+                      : wallet.nativeBalanceStatus === 'error'
+                        ? 'Unavailable'
+                        : `${formatTokenAmount(wallet.nativeBalance, {
+                            maximumFractionDigits: 4,
+                          })} ${appConfig.chain.nativeCurrency.symbol}`}
+                  </p>
+                </div>
+                <span className="text-[0.62rem] text-muted">
+                  Required for gas
+                </span>
               </div>
 
               <div className="mt-4 flex flex-wrap gap-2">
@@ -334,11 +359,15 @@ export function Settings() {
                     aria-hidden="true"
                   />
                   <p className="text-[0.68rem] leading-relaxed text-warning-600">
-                    Switch to {appConfig.chain.name} before signing any CivicProof
-                    transaction.
+                    Your wallet is on{' '}
+                    {wallet.connectedChainName || `chain ${wallet.chainId}`}.
+                    Switch to {appConfig.chain.name} before signing any
+                    CivicProof transaction.
                   </p>
                 </div>
               ) : null}
+
+              <TokenTransfer />
             </>
           ) : (
             <div className="mt-5">
@@ -471,7 +500,7 @@ export function Settings() {
             {[
               {
                 title: 'Live reads only',
-                text: 'Network status and tUSD8 balances are read directly from the configured RPC.',
+                text: 'Network status and tUSD8 / tQDAY balances are read directly from the configured RPC.',
                 icon: Database,
               },
               {
@@ -510,7 +539,7 @@ export function Settings() {
           </div>
 
           <p className="mt-4 border-t border-line pt-3 text-[0.62rem] font-medium uppercase tracking-[0.14em] text-faint">
-            Environment · {appConfig.environment} · Stage 1
+            Environment · {appConfig.environment} · Stage 5
           </p>
         </Card>
       </div>

@@ -6,6 +6,7 @@ import {
   ReceiptText,
   Settings2,
   ShieldCheck,
+  Undo2,
 } from 'lucide-react'
 
 export const navigationGroups = [
@@ -49,7 +50,14 @@ export const navigationGroups = [
         to: '/verification',
         icon: ShieldCheck,
         protected: true,
-        description: 'Review evidence and confirm project milestones',
+        description: 'Review evidence, disputes and project milestones',
+      },
+      {
+        label: 'Refund Center',
+        to: '/refunds',
+        icon: Undo2,
+        protected: true,
+        description: 'Claim refunds from refundable escrow projects',
       },
     ],
   },

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -22,12 +22,58 @@ import { Reveal, StaggerGroup, StaggerItem } from '@/components/motion/MotionPri
 import { useWallet } from '@/context/WalletContext'
 import { demoContributions } from '@/data/demoProjects'
 import { explorerAddressUrl } from '@/services/chain'
+import {
+  isEscrowConfigured,
+  readWalletContributions,
+} from '@/services/escrow'
 import { formatInteger, formatTokenAmount, shortenAddress } from '@/utils/format'
 import { cn } from '@/utils/cn'
 
 export function MyContributions() {
   const wallet = useWallet()
   const [refreshing, setRefreshing] = useState(false)
+  const [chainResult, setChainResult] = useState({
+    address: null,
+    status: 'idle',
+    rows: [],
+  })
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    if (!isEscrowConfigured || !wallet.address) {
+      return undefined
+    }
+
+    let active = true
+    readWalletContributions(wallet.address)
+      .then((rows) => {
+        if (!active) return
+        setChainResult({ address: wallet.address, status: 'ready', rows })
+      })
+      .catch(() => {
+        if (!active) return
+        setChainResult({ address: wallet.address, status: 'error', rows: [] })
+      })
+
+    return () => {
+      active = false
+    }
+  }, [wallet.address, wallet.isCorrectNetwork, refreshKey])
+
+  const chainLoaded = chainResult.address === wallet.address
+  const chainStatus = !isEscrowConfigured
+    ? 'unconfigured'
+    : !wallet.address
+      ? 'idle'
+      : chainLoaded
+        ? chainResult.status
+        : 'loading'
+  const chainContributions = chainLoaded ? chainResult.rows : []
+
+  const chainTotal = chainContributions.reduce(
+    (sum, row) => sum + row.contribution,
+    0,
+  )
 
   const isLoading =
     wallet.balanceStatus === 'idle' || wallet.balanceStatus === 'loading'
@@ -35,6 +81,8 @@ export function MyContributions() {
 
   const handleRefresh = async () => {
     setRefreshing(true)
+    setChainResult({ address: null, status: 'idle', rows: [] })
+    setRefreshKey((value) => value + 1)
     await wallet.refreshBalance()
     setRefreshing(false)
   }
@@ -169,6 +217,111 @@ export function MyContributions() {
           </div>
         </StaggerItem>
       </StaggerGroup>
+
+      {isEscrowConfigured ? (
+        <Reveal className="mt-4 rounded-2xl border border-line bg-surface p-5 shadow-soft sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="type-eyebrow text-brand-700">Escrow ledger</p>
+                <Badge variant="success" size="xs" dot>
+                  Contract reads
+                </Badge>
+              </div>
+              <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
+                Your on-chain contributions
+              </h2>
+              <p className="mt-1 text-[0.68rem] leading-relaxed text-muted">
+                Read from CivicProofEscrow for{' '}
+                <span className="font-mono">
+                  {shortenAddress(wallet.address, 6, 4)}
+                </span>
+                . Each amount is held by the contract, not by CivicProof.
+              </p>
+            </div>
+            {chainStatus === 'ready' ? (
+              <div className="text-right">
+                <p className="font-display text-2xl font-bold text-ink">
+                  {formatTokenAmount(chainTotal, {
+                    maximumFractionDigits: 6,
+                  })}
+                </p>
+                <p className="text-[0.58rem] uppercase tracking-[0.12em] text-faint">
+                  tUSD8 in escrow
+                </p>
+              </div>
+            ) : null}
+          </div>
+
+          {!wallet.isConnected ? (
+            <p className="mt-4 rounded-xl border border-line bg-surface-raised px-3.5 py-3 text-[0.68rem] text-muted">
+              Connect a wallet to read its escrow contribution history.
+            </p>
+          ) : chainStatus === 'loading' ? (
+            <div className="mt-4 space-y-2">
+              {[0, 1, 2].map((index) => (
+                <div
+                  key={index}
+                  className="h-14 animate-pulse rounded-xl border border-line bg-surface-raised"
+                />
+              ))}
+            </div>
+          ) : chainStatus === 'error' ? (
+            <p className="mt-4 rounded-xl border border-danger-100 bg-danger-50 px-3.5 py-3 text-[0.68rem] leading-relaxed text-danger-600">
+              The escrow contract could not be read. Check the configured
+              contract address and QDay Aevum connection.
+            </p>
+          ) : chainContributions.length ? (
+            <ul className="mt-4 divide-y divide-line">
+              {chainContributions.map((row) => (
+                <li key={row.id}>
+                  <Link
+                    to={`/projects/${row.id}`}
+                    className="group flex flex-wrap items-center gap-3 py-3.5"
+                  >
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-mint text-brand-700">
+                      <HandCoins className="size-4" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-semibold text-ink transition group-hover:text-brand-800">
+                        {row.name}
+                      </span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.63rem] text-muted">
+                        <StatusBadge status={row.status} size="xs">
+                          {row.stateLabel}
+                        </StatusBadge>
+                        {row.claimable ? (
+                          <Badge variant="warning" size="xs">
+                            Refund available
+                          </Badge>
+                        ) : null}
+                        <span className="font-mono text-faint">
+                          #{row.contractProjectId}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block font-display text-sm font-bold text-ink">
+                        {formatTokenAmount(row.contribution, {
+                          maximumFractionDigits: 6,
+                        })}
+                      </span>
+                      <span className="block text-[0.58rem] text-faint">
+                        tUSD8
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 rounded-xl border border-line bg-surface-raised px-3.5 py-3 text-[0.68rem] leading-relaxed text-muted">
+              This wallet has no escrow contributions yet. Contribute to a live
+              project to create a contract record.
+            </p>
+          )}
+        </Reveal>
+      ) : null}
 
       <Reveal className="mt-4 grid gap-4 lg:grid-cols-[1.55fr_0.9fr]">
         <Card className="p-5 sm:p-6" interactive>

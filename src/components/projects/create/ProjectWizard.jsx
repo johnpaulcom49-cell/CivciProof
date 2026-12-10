@@ -20,8 +20,14 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/common/Badge'
 import { Button } from '@/components/common/Button'
+import { TransactionProgress } from '@/components/web3/TransactionProgress'
 import { useNotifications } from '@/context/NotificationContext'
 import { useWallet } from '@/context/WalletContext'
+import {
+  createProjectOnChain,
+  describeEscrowError,
+  isEscrowConfigured,
+} from '@/services/escrow'
 import {
   createImagePreview,
   hashFile,
@@ -342,6 +348,10 @@ export function ProjectWizard({ existingProject = null }) {
   const [submitting, setSubmitting] = useState(false)
   const [draftId, setDraftId] = useState(existingProject?.id || null)
   const [savedAt, setSavedAt] = useState(existingProject?.updatedAt || null)
+  const [publishing, setPublishing] = useState(false)
+  const [txStatus, setTxStatus] = useState('idle')
+  const [txHash, setTxHash] = useState(null)
+  const [txError, setTxError] = useState('')
   const [confirmations, setConfirmations] = useState({
     accuracy: false,
     localDraft: false,
@@ -683,6 +693,106 @@ export function ProjectWizard({ existingProject = null }) {
     }
   }
 
+  const handlePublish = async () => {
+    const allErrors = validateAll(form, evidence)
+    if (Object.keys(allErrors).length) {
+      setErrors(allErrors)
+      setStep(firstStepWithErrors(form, evidence))
+      notify({
+        variant: 'warning',
+        title: 'Some fields are incomplete',
+        description: 'Review the highlighted fields before publishing.',
+      })
+      scrollToWizard()
+      return
+    }
+
+    if (
+      !confirmations.accuracy ||
+      !confirmations.localDraft ||
+      !confirmations.eligibility
+    ) {
+      notify({
+        variant: 'warning',
+        title: 'Confirm the three statements',
+        description:
+          'All confirmations must be checked before publishing on-chain.',
+      })
+      return
+    }
+
+    if (!isEscrowConfigured) {
+      notify({
+        variant: 'error',
+        title: 'Escrow contract not configured',
+        description:
+          'Add VITE_CIVICPROOF_CONTRACT_ADDRESS to this build before publishing.',
+      })
+      return
+    }
+
+    let account = wallet.address
+    if (!account) {
+      account = await wallet.connect()
+      if (!account) return
+    }
+    if (!wallet.isCorrectNetwork) {
+      const switched = await wallet.switchNetwork()
+      if (!switched) return
+    }
+
+    setTxError('')
+    setTxHash(null)
+    setTxStatus('wallet')
+    setPublishing(true)
+
+    try {
+      const result = await createProjectOnChain({
+        provider: wallet.provider,
+        form,
+        evidence,
+        onStatus: (status, payload) => {
+          setTxStatus(status)
+          if (payload?.hash) setTxHash(payload.hash)
+        },
+      })
+
+      // Keep a local pointer so the draft list can show that this record has
+      // moved on-chain, without duplicating the authoritative contract data.
+      try {
+        const draft = saveLocalProjectDraft({
+          form,
+          evidence,
+          existingId: draftId,
+        })
+        setDraftId(draft.id)
+        setSavedAt(draft.updatedAt)
+      } catch {
+        // The on-chain project exists even if browser storage is unavailable.
+      }
+
+      setTxStatus('confirmed')
+      setTxHash(result.hash)
+      notify({
+        variant: 'success',
+        title: 'Project published on QDay Aevum',
+        description: `Contract project #${result.projectId} is now accepting tUSD8 contributions in escrow.`,
+      })
+      navigate(`/projects/${result.project.id}`)
+    } catch (error) {
+      const message = describeEscrowError(error)
+      setTxError(message)
+      setTxStatus('failed')
+      notify({
+        variant: 'error',
+        title: 'Project not published',
+        description: message,
+      })
+    } finally {
+      setPublishing(false)
+    }
+  }
+
   const verifierCount = useMemo(
     () => getVerifierAddresses(form.verifierAddresses).length,
     [form.verifierAddresses],
@@ -799,18 +909,49 @@ export function ProjectWizard({ existingProject = null }) {
                     </Button>
                   </>
                 ) : (
-                  <Button
-                    size="md"
-                    onClick={handleSubmit}
-                    loading={submitting}
-                    disabled={busyFiles}
-                  >
-                    <Save className="size-4" aria-hidden="true" />
-                    Save local draft
-                  </Button>
+                  <>
+                    <Button
+                      variant="outline"
+                      size="md"
+                      onClick={handleSubmit}
+                      loading={submitting}
+                      disabled={busyFiles || publishing}
+                    >
+                      <Save className="size-4" aria-hidden="true" />
+                      Save local draft
+                    </Button>
+                    <Button
+                      size="md"
+                      onClick={handlePublish}
+                      loading={publishing}
+                      disabled={busyFiles}
+                    >
+                      <Wallet className="size-4" aria-hidden="true" />
+                      Publish on-chain
+                    </Button>
+                  </>
                 )}
               </div>
             </div>
+
+            {step === WIZARD_STEPS.length - 1 ? (
+              <div className="mt-4">
+                <p className="flex items-start gap-1.5 text-[0.62rem] leading-relaxed text-muted">
+                  <ShieldCheck
+                    className="mt-0.5 size-3 shrink-0 text-brand-600"
+                    aria-hidden="true"
+                  />
+                  Publishing opens your wallet to create the project in the
+                  CivicProof escrow contract. No transaction is sent until you
+                  approve it in {wallet.walletLabel || 'your wallet'}.
+                </p>
+                <TransactionProgress
+                  status={txStatus}
+                  hash={txHash}
+                  error={txError}
+                />
+              </div>
+            ) : null}
           </div>
 
           <aside className="bg-surface-raised/60 p-4 sm:p-5">

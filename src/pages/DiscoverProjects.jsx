@@ -30,6 +30,10 @@ import {
   demoStats,
   searchDemoProjects,
 } from '@/data/demoProjects'
+import {
+  isEscrowConfigured,
+  readProjects,
+} from '@/services/escrow'
 import { listLocalProjects, subscribeToProjects } from '@/services/projects'
 import { formatInteger } from '@/utils/format'
 import { cn } from '@/utils/cn'
@@ -154,10 +158,46 @@ export function DiscoverProjects() {
   const [category, setCategory] = useState('All')
   const [syncedQuery, setSyncedQuery] = useState(query)
   const [localDrafts, setLocalDrafts] = useState(() => listLocalProjects())
+  const [chainProjects, setChainProjects] = useState([])
+  const [chainStatus, setChainStatus] = useState(
+    isEscrowConfigured ? 'loading' : 'unconfigured',
+  )
 
   useEffect(() => {
     return subscribeToProjects(() => setLocalDrafts(listLocalProjects()))
   }, [])
+
+  useEffect(() => {
+    if (!isEscrowConfigured) return undefined
+
+    let active = true
+    readProjects()
+      .then((projects) => {
+        if (!active) return
+        setChainProjects(projects)
+        setChainStatus('ready')
+      })
+      .catch(() => {
+        if (!active) return
+        setChainProjects([])
+        setChainStatus('error')
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const liveResults = useMemo(() => {
+    if (!term.trim()) return chainProjects
+    const needle = term.trim().toLowerCase()
+    return chainProjects.filter((project) =>
+      [project.name, project.community, project.location, project.category]
+        .join(' ')
+        .toLowerCase()
+        .includes(needle),
+    )
+  }, [chainProjects, term])
 
   if (query !== syncedQuery) {
     setSyncedQuery(query)
@@ -246,6 +286,52 @@ export function DiscoverProjects() {
         </Reveal>
       ) : null}
 
+      {isEscrowConfigured ? (
+        <section className="mb-6">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="type-eyebrow text-brand-700">Live registry</p>
+              <h2 className="mt-1 font-display text-lg font-bold tracking-[-0.03em] text-ink">
+                Projects held in escrow
+              </h2>
+            </div>
+            <Badge variant="success" size="xs" dot>
+              QDay Aevum · contract reads
+            </Badge>
+          </div>
+
+          {chainStatus === 'loading' ? (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {[0, 1, 2].map((index) => (
+                <div
+                  key={index}
+                  className="h-64 animate-pulse rounded-3xl border border-line bg-surface-raised"
+                />
+              ))}
+            </div>
+          ) : chainStatus === 'error' ? (
+            <p className="rounded-2xl border border-danger-100 bg-danger-50 px-4 py-3 text-[0.72rem] leading-relaxed text-danger-600">
+              The escrow contract could not be read. Check the configured
+              address and network connection.
+            </p>
+          ) : liveResults.length ? (
+            <StaggerGroup className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {liveResults.map((project) => (
+                <StaggerItem key={project.id} className="h-full">
+                  <ProjectCard project={project} className="h-full" />
+                </StaggerItem>
+              ))}
+            </StaggerGroup>
+          ) : (
+            <p className="rounded-2xl border border-line bg-surface px-4 py-3 text-[0.72rem] leading-relaxed text-muted">
+              {chainProjects.length
+                ? 'No live projects match this search.'
+                : 'No projects have been published to the escrow contract yet. Use Create project to publish the first one.'}
+            </p>
+          )}
+        </section>
+      ) : null}
+
       <div className="rounded-3xl border border-line bg-surface p-4 shadow-soft sm:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <Input
@@ -322,9 +408,10 @@ export function DiscoverProjects() {
 
       <Reveal className="mt-8 flex flex-col items-start justify-between gap-3 rounded-2xl border border-line bg-surface/70 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
         <p className="text-[0.7rem] leading-relaxed text-muted">
-          <span className="font-semibold text-ink">No on-chain listings yet.</span>{' '}
-          The four preview projects above demonstrate layout and interaction only
-          — they do not represent deployed contracts or real funding.
+          <span className="font-semibold text-ink">Sample listings below.</span>{' '}
+          Only the projects in the live registry section are contract-backed.
+          The four preview projects demonstrate layout only and do not represent
+          deployed contracts or real funding.
         </p>
         <Link
           to="/settings"

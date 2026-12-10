@@ -48,6 +48,10 @@ export function WalletModal({ open, onClose }) {
   const isBalanceLoading =
     wallet.isConnected &&
     (wallet.balanceStatus === 'idle' || wallet.balanceStatus === 'loading')
+  const isNativeBalanceLoading =
+    wallet.isConnected &&
+    (wallet.nativeBalanceStatus === 'idle' ||
+      wallet.nativeBalanceStatus === 'loading')
 
   const handleConnect = async () => {
     const connectedAddress = await wallet.connect()
@@ -179,8 +183,14 @@ export function WalletModal({ open, onClose }) {
                   aria-hidden="true"
                 />
                 <p className="text-xs leading-relaxed text-ink-soft">
-                  Your wallet is on chain {wallet.chainId ?? 'unknown'}. Switch
-                  to {appConfig.chain.name} to contribute or verify.
+                  Your wallet is connected to{' '}
+                  <span className="font-semibold text-ink">
+                    {wallet.connectedChainName || `chain ${wallet.chainId ?? 'unknown'}`}
+                  </span>
+                  {wallet.connectedChainName
+                    ? ` (chain ${wallet.chainId})`
+                    : ''}
+                  . Switch to {appConfig.chain.name} to contribute or verify.
                 </p>
               </div>
               <Button
@@ -228,7 +238,7 @@ export function WalletModal({ open, onClose }) {
                   ) : null}
                 </div>
                 <p className="mt-2 text-[0.66rem] text-white/35">
-                  Live read from {appConfig.chain.name}
+                  Read live from {appConfig.chain.name}
                 </p>
               </div>
               <button
@@ -236,7 +246,7 @@ export function WalletModal({ open, onClose }) {
                 onClick={handleRefreshBalance}
                 disabled={refreshing}
                 className="grid size-8 place-items-center rounded-lg border border-white/10 bg-white/5 text-white/55 transition hover:bg-white/10 hover:text-white disabled:opacity-50"
-                aria-label="Refresh tUSD8 balance"
+                aria-label="Refresh token balances"
               >
                 <RefreshCw
                   className={cn('size-3.5', refreshing && 'animate-spin')}
@@ -246,20 +256,48 @@ export function WalletModal({ open, onClose }) {
             </div>
             {wallet.balanceStatus === 'error' ? (
               <p className="relative mt-2 text-[0.66rem] leading-relaxed text-lime-300/80">
-                The balance read failed. Check the RPC connection and try again.
+                The tUSD8 balance read failed. Check the RPC connection and try
+                again.
               </p>
             ) : null}
+
+            <div className="relative mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+              <span className="type-eyebrow text-white/40">
+                tQDAY gas balance
+              </span>
+              <span className="font-mono text-sm font-semibold text-white/80">
+                {isNativeBalanceLoading ? (
+                  <Skeleton className="inline-block h-4 w-20 bg-white/10" />
+                ) : wallet.nativeBalanceStatus === 'error' ? (
+                  'Unavailable'
+                ) : (
+                  `${formatTokenAmount(wallet.nativeBalance, {
+                    maximumFractionDigits: 4,
+                  })} ${appConfig.chain.nativeCurrency.symbol}`
+                )}
+              </span>
+            </div>
           </div>
 
           <div className="rounded-2xl border border-line bg-surface-raised p-4">
             <p className="mb-1 type-eyebrow text-faint">
               Connection
             </p>
-            <NetworkFact label="Network" value={appConfig.chain.name} />
+            <NetworkFact label="Wallet" value={wallet.walletLabel} />
+            <NetworkFact
+              label="Connected network"
+              value={
+                wallet.connectedChainName ||
+                `Chain ${wallet.chainId ?? 'unknown'}`
+              }
+            />
             <NetworkFact
               label="Chain ID"
-              value={String(appConfig.chain.id)}
-              copyValue={String(appConfig.chain.id)}
+              value={String(wallet.chainId ?? 'unknown')}
+            />
+            <NetworkFact
+              label="Required network"
+              value={appConfig.chain.name}
             />
             <NetworkFact
               label="Token"
@@ -294,6 +332,31 @@ export function WalletModal({ open, onClose }) {
         </div>
       ) : (
         <div className="space-y-4">
+          {wallet.status === 'connecting' ? (
+            <div
+              className="flex items-start gap-3 rounded-2xl border border-brand-100 bg-mint p-4"
+              role="status"
+              aria-live="polite"
+            >
+              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border border-brand-100 bg-surface">
+                <RefreshCw
+                  className="size-4 animate-spin text-brand-600"
+                  aria-hidden="true"
+                />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-ink">
+                  Waiting for your wallet
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-muted">
+                  Approve the connection request in {wallet.walletLabel}. If
+                  your wallet is on another network, you will also be asked to
+                  add or switch to {appConfig.chain.name}.
+                </p>
+              </div>
+            </div>
+          ) : null}
+
           <div className="rounded-2xl border border-line bg-surface-raised p-4">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-mint text-brand-700">
@@ -301,10 +364,12 @@ export function WalletModal({ open, onClose }) {
               </span>
               <div>
                 <p className="text-sm font-semibold text-ink">
-                  Browser wallet
+                  {wallet.walletLabel}
                 </p>
                 <p className="text-xs text-muted">
-                  MetaMask or any EVM-compatible provider
+                  {wallet.isMetaMask
+                    ? 'MetaMask detected in this browser'
+                    : 'MetaMask or any EVM-compatible provider'}
                 </p>
               </div>
             </div>

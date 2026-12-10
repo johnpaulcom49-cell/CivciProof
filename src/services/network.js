@@ -1,4 +1,4 @@
-import { createPublicClient, formatUnits, http } from 'viem'
+import { createPublicClient, formatEther, formatUnits, http } from 'viem'
 import appConfig from '@/config/env'
 import { ERC20_ABI, qdayAevum } from '@/services/chain'
 
@@ -18,8 +18,8 @@ export const publicClient = createPublicClient({
 
 let cachedTokenMetadata = null
 
-async function readTokenMetadata() {
-  if (cachedTokenMetadata) return cachedTokenMetadata
+export async function readTokenMetadata({ force = false } = {}) {
+  if (cachedTokenMetadata && !force) return cachedTokenMetadata
 
   try {
     const [name, symbol, decimals] = await Promise.all([
@@ -40,10 +40,16 @@ async function readTokenMetadata() {
       }),
     ])
 
+    const onChainDecimals = Number(decimals)
     cachedTokenMetadata = {
       name,
       symbol,
-      decimals: Number(decimals),
+      decimals: onChainDecimals,
+      configuredDecimals: appConfig.token.decimals,
+      // CivicProof always formats tUSD8 with 6 decimals, but if the configured
+      // contract ever reports something else we surface the mismatch instead of
+      // silently mis-scaling amounts.
+      decimalsMatch: onChainDecimals === appConfig.token.decimals,
       address: appConfig.token.address,
     }
 
@@ -70,15 +76,47 @@ export async function fetchNetworkSnapshot() {
   }
 }
 
-export async function fetchTokenBalance(address) {
+export async function fetchTokenBalanceRaw(address) {
   if (!address) return null
 
-  const rawBalance = await publicClient.readContract({
+  return publicClient.readContract({
     address: appConfig.token.address,
     abi: ERC20_ABI,
     functionName: 'balanceOf',
     args: [address],
   })
+}
 
+/**
+ * tUSD8 has 6 decimals. The raw uint256 from `balanceOf` is formatted with the
+ * configured token decimals — never the 18 decimals used by the native token.
+ */
+export async function fetchTokenBalance(address) {
+  const rawBalance = await fetchTokenBalanceRaw(address)
+  if (rawBalance === null) return null
   return formatUnits(rawBalance, appConfig.token.decimals)
+}
+
+export async function fetchNativeBalance(address) {
+  if (!address) return null
+
+  const rawBalance = await publicClient.getBalance({ address })
+  return formatEther(rawBalance)
+}
+
+export async function fetchTokenAllowance({ owner, spender }) {
+  if (!owner || !spender) return null
+
+  const rawAllowance = await publicClient.readContract({
+    address: appConfig.token.address,
+    abi: ERC20_ABI,
+    functionName: 'allowance',
+    args: [owner, spender],
+  })
+
+  return {
+    raw: rawAllowance,
+    formatted: formatUnits(rawAllowance, appConfig.token.decimals),
+    spender,
+  }
 }

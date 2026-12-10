@@ -27,6 +27,14 @@ export function WalletButton({ className }) {
         className={cn('h-9 gap-2 pl-3 pr-2.5', className)}
         aria-haspopup="dialog"
         aria-expanded={open}
+        // Only override the accessible name when the visible label is a
+        // truncated address; "Switch network" / "Connect wallet" already
+        // describe their action.
+        aria-label={
+          wallet.isConnected && wallet.isCorrectNetwork
+            ? `Manage wallet ${wallet.address}`
+            : undefined
+        }
       >
         <span className="relative flex size-4 items-center justify-center">
           <Wallet className="size-3.5" aria-hidden="true" />

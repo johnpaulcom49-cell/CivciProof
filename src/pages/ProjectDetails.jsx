@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -18,6 +18,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react'
+import appConfig from '@/config/env'
 import { getFundingStatusMeta } from '@/config/projectOptions'
 import { Badge, StatusBadge } from '@/components/common/Badge'
 import { Card } from '@/components/common/Card'
@@ -27,6 +28,11 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { Modal } from '@/components/common/Modal'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { FundingProgress } from '@/components/projects/ProjectCard'
+import { ContributePanel } from '@/components/projects/ContributePanel'
+import { ProjectActionsPanel } from '@/components/projects/ProjectActionsPanel'
+import { CompletionEvidenceView } from '@/components/projects/CompletionEvidenceView'
+import { VerificationReviewCard } from '@/components/verification/VerificationReviewCard'
+import { DisputeSummary } from '@/components/verification/DisputeSummary'
 import { Reveal } from '@/components/motion/MotionPrimitives'
 import { useNotifications } from '@/context/NotificationContext'
 import {
@@ -39,6 +45,14 @@ import {
   getProjectPublicationLabel,
   isValidEvmAddress,
 } from '@/services/projects'
+import {
+  isEscrowConfigured,
+  onChainProjectId,
+  readProject,
+  readProjectEvents,
+  readProjectHeldFunds,
+} from '@/services/escrow'
+import { explorerTxUrl } from '@/services/chain'
 import {
   formatDateTime,
   formatInteger,
@@ -80,9 +94,11 @@ const lifecycleStates = [
   'Funding Failed',
   'Awaiting Completion',
   'Under Verification',
+  'Challenge Period',
   'Disputed',
   'Completed',
   'Refund Available',
+  'Cancelled',
 ]
 
 function formatDate(value, { time = false } = {}) {
@@ -143,6 +159,53 @@ function buildDemoTimeline(project) {
           ? 'The sample record shows a completed release.'
           : 'Funds are released only after verification and any challenge period.',
       state: reviewClosed,
+    },
+  ]
+}
+
+function buildOnChainTimeline(project) {
+  const completed = project.state === 6
+  const failed = [7, 8].includes(project.state)
+  return [
+    {
+      date: project.createdAt,
+      title: 'Project created on-chain',
+      description:
+        'The project terms, contractor, verifier group and funding target are stored in the escrow contract.',
+      state: 'complete',
+    },
+    {
+      date: project.deadline,
+      title: 'Funding window',
+      description:
+        project.state === 0 || project.state === 1
+          ? 'Contributions remain open until the funding deadline.'
+          : 'The funding window has closed.',
+      state: project.state === 0 || project.state === 1 ? 'current' : 'complete',
+    },
+    {
+      date: project.challengeEndsAt || project.verificationDeadline,
+      title: 'Verification and challenge',
+      description:
+        project.state >= 3
+          ? 'Completion evidence, verifier votes and the challenge window are recorded by the contract.'
+          : 'The contractor submits evidence after funding closes, then registered verifiers decide.',
+      state:
+        project.state >= 3 && !completed && !failed
+          ? 'current'
+          : project.state >= 3
+            ? 'complete'
+            : 'upcoming',
+    },
+    {
+      date: null,
+      title: completed ? 'Payment released' : 'Escrow release',
+      description: completed
+        ? 'The contract transferred the full escrow balance to the contractor.'
+        : failed
+          ? 'Contributors can claim their recorded contributions from the contract.'
+          : 'Funds remain in escrow until verification, the challenge period and any dispute resolution are complete.',
+      state: completed || failed ? 'complete' : 'upcoming',
     },
   ]
 }
@@ -230,8 +293,8 @@ function TimelineItem({ item, last }) {
   )
 }
 
-function VerificationFacts({ project, isLocal }) {
-  if (!isLocal) {
+function VerificationFacts({ project, isLocal, isOnChain }) {
+  if (!isLocal && !isOnChain) {
     return (
       <p className="rounded-xl border border-lime-300/70 bg-lime-100/45 p-3 text-[0.65rem] leading-relaxed text-lime-600">
         This sample brief lists conditions for preview only. No verifier
@@ -245,16 +308,25 @@ function VerificationFacts({ project, isLocal }) {
       {[
         [
           'Verifier wallets',
-          `${(project.verifierAddresses || []).length} proposed`,
+          `${(project.verifierAddresses || []).length} ${isOnChain ? 'registered' : 'proposed'}`,
         ],
         [
           'Approval threshold',
-          `${project.minimumApprovalPercentage || 0}%`,
+          isOnChain
+            ? `${project.minimumApprovalPercentage || 0}% (${project.requiredApprovals || 0} vote${
+                project.requiredApprovals === 1 ? '' : 's'
+              })`
+            : `${project.minimumApprovalPercentage || 0}%`,
         ],
         ['Evidence deadline', formatDate(project.verificationDeadline)],
         ['Challenge period', `${project.challengePeriodDays || 0} days`],
         ['Dispute resolver', shortenAddress(project.disputeResolver, 6, 4)],
-        ['Eligibility', 'Required before voting'],
+        [
+          'Eligibility',
+          isOnChain
+            ? 'Enforced by the escrow contract'
+            : 'Required before voting',
+        ],
       ].map(([label, value]) => (
         <div key={label}>
           <dt className="text-[0.58rem] text-faint">{label}</dt>
@@ -271,12 +343,163 @@ export function ProjectDetails() {
   const { projectId } = useParams()
   const { notify } = useNotifications()
   const [lightbox, setLightbox] = useState(null)
+  const chainProjectId = onChainProjectId(projectId)
+  const [chainState, setChainState] = useState({
+    id: null,
+    status: 'idle',
+    project: null,
+    error: '',
+  })
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [eventState, setEventState] = useState({ id: null, events: [] })
+  const [heldState, setHeldState] = useState({ id: null, amount: null })
 
-  const localProject = getLocalProject(projectId)
-  const project = localProject || findDemoProject(projectId)
+  useEffect(() => {
+    if (!chainProjectId || !isEscrowConfigured) return undefined
+
+    let active = true
+    readProject(chainProjectId)
+      .then((result) => {
+        if (!active) return
+        setChainState({
+          id: chainProjectId,
+          status: 'ready',
+          project: result,
+          error: '',
+        })
+      })
+      .catch((error) => {
+        if (!active) return
+        setChainState({
+          id: chainProjectId,
+          status: 'error',
+          project: null,
+          error:
+            error?.shortMessage ||
+            error?.message ||
+            'The contract project could not be read.',
+        })
+      })
+
+    readProjectEvents(chainProjectId)
+      .then((events) => {
+        if (!active) return
+        setEventState({ id: chainProjectId, events })
+      })
+      .catch(() => {
+        if (!active) return
+        setEventState({ id: chainProjectId, events: [] })
+      })
+
+    return () => {
+      active = false
+    }
+  }, [chainProjectId, refreshKey])
+
+  // Contract-held balance (sum of live contribution records) for the dispute
+  // summary. Derived after the project read; failures fall back to raisedRaw.
+  const heldProject = chainState.id === chainProjectId ? chainState.project : null
+  const heldProjectId = heldProject?.contractProjectId
+  const heldProjectState = heldProject?.state
+  useEffect(() => {
+    if (!heldProjectId || heldProjectState === undefined || heldProjectState === null) {
+      return undefined
+    }
+    let active = true
+    readProjectHeldFunds(heldProjectId)
+      .then((amount) => {
+        if (active) setHeldState({ id: heldProjectId, amount })
+      })
+      .catch(() => {
+        if (active) setHeldState({ id: heldProjectId, amount: null })
+      })
+    return () => {
+      active = false
+    }
+  }, [heldProjectId, heldProjectState, refreshKey])
+  const heldRaw = heldState.id === heldProjectId ? heldState.amount : null
+
+  // Derive loading/error instead of writing state synchronously inside the
+  // effect. The state only changes when an async read resolves.
+  const chainLoaded = chainState.id === chainProjectId
+  const chainStatus = !chainProjectId
+    ? 'idle'
+    : !isEscrowConfigured
+      ? 'error'
+      : chainLoaded
+        ? chainState.status
+        : 'loading'
+  const chainError = !isEscrowConfigured
+    ? 'The escrow contract address is not configured in this build.'
+    : chainLoaded
+      ? chainState.error
+      : ''
+  const chainProject = chainLoaded ? chainState.project : null
+
+  const localProject = chainProjectId ? null : getLocalProject(projectId)
+  const project = chainProject || localProject || findDemoProject(projectId)
   const isLocal = Boolean(project?.isLocalDraft)
-  const isOnChain = Boolean(project?.publication?.onChain)
+  const isOnChain = Boolean(project?.isOnChain || project?.publication?.onChain)
   const isDemo = Boolean(project && !isLocal && !isOnChain)
+  const refreshProject = () => setRefreshKey((value) => value + 1)
+
+  if (chainProjectId && chainStatus === 'loading') {
+    return (
+      <PageContainer>
+        <div className="grid min-h-[45vh] place-items-center">
+          <div className="text-center">
+            <span className="mx-auto mb-4 block size-9 animate-pulse rounded-full border border-brand-100 bg-brand-50" />
+            <p className="text-sm font-semibold text-ink">
+              Reading project from the escrow contract
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              Fetching funding, verification and contributor state from QDay
+              Aevum.
+            </p>
+          </div>
+        </div>
+      </PageContainer>
+    )
+  }
+
+  if (chainProjectId && chainStatus === 'error') {
+    return (
+      <PageContainer>
+        <div className="mb-5">
+          <Link
+            to="/projects"
+            className={buttonStyles({ variant: 'ghost', size: 'sm' })}
+          >
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            All projects
+          </Link>
+        </div>
+        <EmptyState
+          icon={ShieldCheck}
+          eyebrow="Contract read failed"
+          title="This on-chain project could not be loaded"
+          description={chainError}
+          action={
+            <>
+              <button
+                type="button"
+                onClick={refreshProject}
+                className={buttonStyles({ variant: 'primary', size: 'md' })}
+              >
+                Try again
+              </button>
+              <Link
+                to="/settings"
+                className={buttonStyles({ variant: 'outline', size: 'md' })}
+              >
+                Network settings
+              </Link>
+            </>
+          }
+        />
+      </PageContainer>
+    )
+  }
 
   if (!project) {
     return (
@@ -371,18 +594,30 @@ export function ProjectDetails() {
   const documents =
     isLocal && Array.isArray(evidence.documents) ? evidence.documents : []
   const gallery = [cover, ...photos].filter(Boolean)
+  const chainEvents = eventState.id === chainProjectId ? eventState.events : []
   const transactions = isLocal
     ? Array.isArray(project.transactions)
       ? project.transactions
       : []
-    : demoTransactions.filter(
-        (transaction) => transaction.projectName === project.name,
-      )
+    : isOnChain
+      ? chainEvents.map((event) => ({
+          id: event.hash ? shortenAddress(event.hash, 8, 6) : event.type,
+          type: event.detail ? `${event.type} · ${event.detail}` : event.type,
+          amount: event.amount,
+          status: event.kind,
+          date: event.date ? formatDateTime(event.date) : '—',
+          hash: event.hash,
+        }))
+      : demoTransactions.filter(
+          (transaction) => transaction.projectName === project.name,
+        )
   const timeline = isLocal
     ? Array.isArray(project.timeline)
       ? project.timeline
       : []
-    : buildDemoTimeline(project)
+    : isOnChain
+      ? buildOnChainTimeline(project)
+      : buildDemoTimeline(project)
   const contractorAddress =
     project.contractorAddress ||
     (isValidEvmAddress(project.contractor) ? project.contractor : null)
@@ -393,6 +628,12 @@ export function ProjectDetails() {
   const publicationLabel = getProjectPublicationLabel(project)
 
   const handleSupport = () => {
+    if (isOnChain) {
+      document
+        .getElementById('contribute')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
     notify({
       variant: 'info',
       title: isLocal ? 'Draft not published' : 'Demo project preview',
@@ -440,6 +681,28 @@ export function ProjectDetails() {
               references, no wallet transaction has been sent and no funds are
               held in escrow.
             </p>
+          </div>
+        </Reveal>
+      ) : null}
+
+      {isOnChain ? (
+        <Reveal className="mb-4 flex flex-col gap-3 rounded-2xl border border-brand-100 bg-mint/45 px-4 py-3.5 sm:flex-row sm:items-start">
+          <Check className="mt-0.5 size-4 shrink-0 text-brand-700" aria-hidden="true" />
+          <div className="min-w-0 text-[0.72rem] leading-relaxed text-brand-800">
+            <p>
+              <span className="font-semibold">Live escrow record.</span> Funding,
+              verifier votes, challenge state and refunds are read directly from
+              the deployed CivicProof contract on QDay Aevum.
+            </p>
+            <a
+              href={`${appConfig.chain.explorerUrl.replace(/\/$/, '')}/address/${project.publication.contractAddress}`}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-1 inline-flex items-center gap-1 font-mono text-[0.62rem] font-semibold underline decoration-brand-300 underline-offset-2 hover:text-brand-700"
+            >
+              {shortenAddress(project.publication.contractAddress, 10, 8)}
+              <ExternalLink className="size-3" aria-hidden="true" />
+            </a>
           </div>
         </Reveal>
       ) : null}
@@ -574,6 +837,29 @@ export function ProjectDetails() {
         </div>
       </Reveal>
 
+      {isOnChain ? (
+        <Reveal className="mt-3.5" id="contribute">
+          <ContributePanel project={project} onConfirmed={refreshProject} />
+        </Reveal>
+      ) : null}
+
+      {isOnChain ? (
+        <Reveal className="mt-3.5" id="escrow-actions">
+          <ProjectActionsPanel project={project} onChanged={refreshProject} />
+        </Reveal>
+      ) : null}
+
+      {isOnChain &&
+      project.state >= 2 &&
+      project.state <= 7 ? (
+        <Reveal className="mt-3.5" id="verification-review">
+          <VerificationReviewCard
+            project={project}
+            onChanged={refreshProject}
+          />
+        </Reveal>
+      ) : null}
+
       <div className="mt-3.5 grid gap-3.5 lg:grid-cols-[1.4fr_0.9fr]">
         <div className="min-w-0 space-y-3.5">
           <Reveal>
@@ -678,8 +964,11 @@ export function ProjectDetails() {
                 title="What supports the project"
                 icon={BadgeCheck}
                 actions={
-                  <Badge variant={isLocal ? 'warning' : 'lime'} size="xs">
-                    {isLocal ? 'Local references' : 'Sample'}
+                  <Badge
+                    variant={isLocal ? 'warning' : isOnChain ? 'success' : 'lime'}
+                    size="xs"
+                  >
+                    {isLocal ? 'Local references' : isOnChain ? 'On-chain hashes' : 'Sample'}
                   </Badge>
                 }
               />
@@ -729,7 +1018,9 @@ export function ProjectDetails() {
                   <p className="mt-1 max-w-sm text-[0.65rem] leading-relaxed text-muted">
                     {isLocal
                       ? 'Continue editing the draft to add a cover image or supporting photographs.'
-                      : 'This sample record has no additional evidence gallery.'}
+                      : isOnChain
+                        ? 'The contract stores evidence hashes and a completion evidence reference. Preview images are not stored on-chain by this build.'
+                        : 'This sample record has no additional evidence gallery.'}
                   </p>
                 </div>
               )}
@@ -771,7 +1062,9 @@ export function ProjectDetails() {
                 <Info className="mt-0.5 size-3 shrink-0 text-faint" aria-hidden="true" />
                 {isLocal
                   ? 'Evidence files are compressed local references stored in this browser. They are not uploaded, pinned or permanently available on-chain.'
-                  : 'Evidence shown here is sample imagery used to demonstrate the interface. It is not proof of completed work.'}
+                  : isOnChain
+                    ? `Metadata hash ${shortenAddress(project.metadataHash, 10, 8)} · completion evidence hash ${shortenAddress(project.evidenceHash, 10, 8)}. Hashes prove integrity, not physical work quality.`
+                    : 'Evidence shown here is sample imagery used to demonstrate the interface. It is not proof of completed work.'}
               </p>
             </SectionCard>
           </Reveal>
@@ -783,8 +1076,11 @@ export function ProjectDetails() {
                 title="Verification plan"
                 icon={ShieldCheck}
                 actions={
-                  <Badge variant={isLocal ? 'warning' : 'lime'} size="xs">
-                    {isLocal ? 'Draft terms' : 'Sample terms'}
+                  <Badge
+                    variant={isLocal ? 'warning' : isOnChain ? 'success' : 'lime'}
+                    size="xs"
+                  >
+                    {isLocal ? 'Draft terms' : isOnChain ? 'Contract terms' : 'Sample terms'}
                   </Badge>
                 }
               />
@@ -800,7 +1096,15 @@ export function ProjectDetails() {
                   </li>
                 ))}
               </ul>
-              <VerificationFacts project={project} isLocal={isLocal} />
+              <VerificationFacts project={project} isLocal={isLocal} isOnChain={isOnChain} />
+
+              {isOnChain ? (
+                <div className="mt-4 space-y-3.5">
+                  <CompletionEvidenceView project={project} />
+                  <DisputeSummary project={project} heldRaw={heldRaw} />
+                </div>
+              ) : null}
+
               <p className="mt-4 rounded-xl border border-line bg-surface-raised p-3.5 text-[0.67rem] leading-relaxed text-muted">
                 Evidence supports a community review. It does not independently
                 prove physical work quality; funds follow the agreed conditions.
@@ -817,7 +1121,11 @@ export function ProjectDetails() {
                 icon={Coins}
                 actions={
                   <Badge variant={isLocal ? 'warning' : 'lime'} size="xs">
-                    {isLocal ? 'No transactions' : 'Sample rows'}
+                    {isLocal
+                      ? 'No transactions'
+                      : isOnChain
+                        ? 'Contract events'
+                        : 'Sample rows'}
                   </Badge>
                 }
               />
@@ -838,7 +1146,19 @@ export function ProjectDetails() {
                       {transactions.map((transaction) => (
                         <tr key={transaction.id}>
                           <td className="py-2.5 font-mono text-[0.62rem] text-ink-soft">
-                            {transaction.id}
+                            {transaction.hash ? (
+                              <a
+                                href={explorerTxUrl(transaction.hash)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 underline decoration-line-strong underline-offset-2 hover:text-brand-700"
+                              >
+                                {transaction.id}
+                                <ExternalLink className="size-2.5" aria-hidden="true" />
+                              </a>
+                            ) : (
+                              transaction.id
+                            )}
                           </td>
                           <td className="py-2.5 text-[0.65rem] text-muted">
                             {transaction.type}
@@ -870,7 +1190,9 @@ export function ProjectDetails() {
                   <p className="mx-auto mt-1 max-w-sm text-[0.65rem] leading-relaxed text-muted">
                     {isLocal
                       ? 'This draft has not been published and no funds have moved. A publication transaction will appear here only after a successful on-chain receipt.'
-                      : 'No sample transactions are attached to this project.'}
+                      : isOnChain
+                        ? 'No contribution or release events were found for this project yet. Contract reads above remain authoritative.'
+                        : 'No sample transactions are attached to this project.'}
                   </p>
                 </div>
               )}
@@ -878,7 +1200,9 @@ export function ProjectDetails() {
               <p className="mt-4 text-[0.62rem] leading-relaxed text-faint">
                 {isLocal
                   ? 'No transaction hash exists for a local draft. CivicProof will not display a fabricated hash.'
-                  : 'Sample transaction rows demonstrate layout only. They are not explorer-verifiable QDay Aevum records.'}
+                  : isOnChain
+                    ? 'Event rows will be linked to real QDay Aevum transaction hashes when activity exists.'
+                    : 'Sample transaction rows demonstrate layout only. They are not explorer-verifiable QDay Aevum records.'}
               </p>
             </SectionCard>
           </Reveal>
@@ -904,9 +1228,18 @@ export function ProjectDetails() {
                     isLocal
                       ? 'Local browser draft'
                       : isOnChain
-                        ? 'Registry contract'
+                        ? 'CivicProof escrow contract'
                         : 'Sample preview data',
                   ],
+                  ...(isOnChain
+                    ? [
+                        [
+                          'Contract',
+                          shortenAddress(project.publication.contractAddress, 8, 6),
+                        ],
+                        ['Project ID', `#${project.contractProjectId}`],
+                      ]
+                    : []),
                 ].map(([label, value]) => (
                   <div
                     key={label}
@@ -953,7 +1286,9 @@ export function ProjectDetails() {
               <p className="mt-3 text-[0.64rem] leading-relaxed text-muted">
                 {isLocal
                   ? 'A draft has no escrow balance. These figures come from the wizard, not from a contract read.'
-                  : 'Sample funding figures for interface preview. No escrow contract holds these amounts.'}
+                  : isOnChain
+                    ? 'Raised and target values are read directly from the escrow contract. Every contribution is held in escrow.'
+                    : 'Sample funding figures for interface preview. No escrow contract holds these amounts.'}
               </p>
             </SectionCard>
           </Reveal>
@@ -978,7 +1313,9 @@ export function ProjectDetails() {
               <p className="mt-3 text-[0.62rem] leading-relaxed text-faint">
                 {isLocal
                   ? 'This draft cannot move to a funding state until a real publication transaction succeeds.'
-                  : 'Sample state shown for layout. Demo projects are never presented as deployed contracts.'}
+                  : isOnChain
+                    ? `Contract state ${project.contractProjectId ? `#${project.contractProjectId}` : ''} is enforced on QDay Aevum.`
+                    : 'Sample state shown for layout. Demo projects are never presented as deployed contracts.'}
               </p>
             </SectionCard>
           </Reveal>
@@ -1029,8 +1366,9 @@ export function ProjectDetails() {
                   ))}
                 </ul>
                 <p className="mt-2 text-[0.6rem] leading-relaxed text-faint">
-                  Proposed addresses do not grant voting rights. Eligibility
-                  must be confirmed before voting.
+                  {isOnChain
+                    ? 'These verifier wallets are registered in the contract. Each wallet can vote once per project.'
+                    : 'Proposed addresses do not grant voting rights. Eligibility must be confirmed before voting.'}
                 </p>
               </SectionCard>
             </Reveal>

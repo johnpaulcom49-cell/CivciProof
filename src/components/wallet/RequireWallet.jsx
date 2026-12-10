@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -16,6 +17,13 @@ export function RequireWallet() {
   const wallet = useWallet()
   const { pathname } = useLocation()
   const meta = getPageMeta(pathname)
+  const [switching, setSwitching] = useState(false)
+
+  const handleSwitch = async () => {
+    setSwitching(true)
+    await wallet.switchNetwork()
+    setSwitching(false)
+  }
 
   if (wallet.status === 'detecting') {
     return (
@@ -144,14 +152,17 @@ export function RequireWallet() {
               Switch to QDay Aevum
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Your wallet is connected on chain {wallet.chainId ?? 'unknown'}.
-              CivicProof only submits transactions on {appConfig.chain.name}{' '}
+              Your wallet is connected to{' '}
+              <span className="font-semibold text-ink">
+                {wallet.connectedChainName || `chain ${wallet.chainId ?? 'unknown'}`}
+              </span>
+              . CivicProof only submits transactions on {appConfig.chain.name}{' '}
               (chain {appConfig.chain.id}).
             </p>
             <Button
               className="mt-6"
-              onClick={wallet.switchNetwork}
-              loading={wallet.status === 'connecting'}
+              onClick={handleSwitch}
+              loading={switching}
             >
               Switch network
             </Button>

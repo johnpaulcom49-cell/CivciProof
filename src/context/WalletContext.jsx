@@ -7,8 +7,11 @@ import {
   useState,
 } from 'react'
 import appConfig from '@/config/env'
-import { addQdayNetworkToWallet } from '@/services/chain'
-import { fetchTokenBalance } from '@/services/network'
+import {
+  addQdayNetworkToWallet,
+  getChainDisplayName,
+} from '@/services/chain'
+import { fetchNativeBalance, fetchTokenBalance } from '@/services/network'
 import { useNotifications } from '@/context/NotificationContext'
 
 const WalletContext = createContext(null)
@@ -26,12 +29,33 @@ function parseChainId(value) {
   return null
 }
 
+function getErrorCode(error) {
+  return (
+    error?.code ??
+    error?.data?.originalError?.code ??
+    error?.cause?.code ??
+    null
+  )
+}
+
+function isUserRejection(error) {
+  return getErrorCode(error) === 4001
+}
+
 function describeWalletError(error) {
-  if (error?.code === 4001) {
-    return 'The request was declined in your wallet.'
+  const code = getErrorCode(error)
+
+  if (code === 4001) {
+    return 'The request was declined in your wallet. Nothing was submitted.'
   }
-  if (error?.code === -32002) {
+  if (code === -32002) {
     return 'A wallet request is already pending. Open your wallet to continue.'
+  }
+  if (code === 4100) {
+    return 'Your wallet has not authorized this account. Reconnect the wallet.'
+  }
+  if (code === 4902) {
+    return `${appConfig.chain.name} is not configured in your wallet yet.`
   }
   return error?.shortMessage || error?.message || 'The wallet request failed.'
 }
@@ -44,14 +68,41 @@ export function WalletProvider({ children }) {
   )
   const [address, setAddress] = useState(null)
   const [chainId, setChainId] = useState(null)
-  const [balance, setBalance] = useState(null)
-  const [balanceStatus, setBalanceStatus] = useState('idle')
+  const [tokenState, setTokenState] = useState({
+    address: null,
+    value: null,
+    status: 'idle',
+  })
+  const [nativeState, setNativeState] = useState({
+    address: null,
+    value: null,
+    status: 'idle',
+  })
   const [lastError, setLastError] = useState(null)
 
   const expectedChainId = appConfig.chain.id
   const isWalletAvailable = Boolean(provider)
   const isConnected = Boolean(address)
   const isCorrectNetwork = chainId === expectedChainId
+  const isMetaMask = Boolean(provider?.isMetaMask)
+  const connectedChainName = getChainDisplayName(chainId)
+  const walletLabel = isMetaMask ? 'MetaMask' : 'Browser wallet'
+
+  // Derived read state: as soon as the account changes, the previous balance is
+  // no longer shown and the UI reports a fresh read in progress.
+  const balance = tokenState.address === address ? tokenState.value : null
+  const balanceStatus = !address
+    ? 'idle'
+    : tokenState.address === address
+      ? tokenState.status
+      : 'loading'
+  const nativeBalance =
+    nativeState.address === address ? nativeState.value : null
+  const nativeBalanceStatus = !address
+    ? 'idle'
+    : nativeState.address === address
+      ? nativeState.status
+      : 'loading'
 
   useEffect(() => {
     if (!provider) return undefined
@@ -73,6 +124,7 @@ export function WalletProvider({ children }) {
           setAddress(accounts[0])
           setStatus('connected')
         } else {
+          setAddress(null)
           setStatus('disconnected')
         }
       } catch {
@@ -88,8 +140,8 @@ export function WalletProvider({ children }) {
 
       if (!accounts?.length) {
         setAddress(null)
-        setBalance(null)
-        setBalanceStatus('idle')
+        setTokenState({ address: null, value: null, status: 'idle' })
+        setNativeState({ address: null, value: null, status: 'idle' })
         setStatus('disconnected')
         notify({
           variant: 'info',
@@ -135,13 +187,21 @@ export function WalletProvider({ children }) {
     fetchTokenBalance(address)
       .then((value) => {
         if (!active) return
-        setBalance(value)
-        setBalanceStatus('ready')
+        setTokenState({ address, value, status: 'ready' })
       })
       .catch(() => {
         if (!active) return
-        setBalance(null)
-        setBalanceStatus('error')
+        setTokenState({ address, value: null, status: 'error' })
+      })
+
+    fetchNativeBalance(address)
+      .then((value) => {
+        if (!active) return
+        setNativeState({ address, value, status: 'ready' })
+      })
+      .catch(() => {
+        if (!active) return
+        setNativeState({ address, value: null, status: 'error' })
       })
 
     return () => {
@@ -174,9 +234,14 @@ export function WalletProvider({ children }) {
         throw new Error('No wallet account was authorized.')
       }
 
+      const account = accounts[0]
       let currentChainId = parseChainId(
         await provider.request({ method: 'eth_chainId' }),
       )
+
+      setAddress(account)
+      setChainId(currentChainId)
+      setStatus('connected')
 
       if (currentChainId !== expectedChainId) {
         try {
@@ -184,27 +249,27 @@ export function WalletProvider({ children }) {
           currentChainId = parseChainId(
             await provider.request({ method: 'eth_chainId' }),
           )
+          setChainId(currentChainId)
         } catch (switchError) {
-          if (switchError?.code === 4001) {
-            throw new Error(
-              'CivicProof runs on QDay Aevum Testnet. Network access was declined in your wallet.',
-              { cause: switchError },
-            )
-          }
-          throw switchError
+          const message = isUserRejection(switchError)
+            ? `Wallet connected, but the request to add or switch to ${appConfig.chain.name} was declined.`
+            : `Wallet connected, but the network could not be switched: ${describeWalletError(switchError)}`
+          setLastError(message)
+          notify({
+            variant: 'warning',
+            title: 'Wallet connected on another network',
+            description: message,
+          })
+          return account
         }
       }
-
-      setAddress(accounts[0])
-      setChainId(currentChainId)
-      setStatus('connected')
 
       notify(
         currentChainId === expectedChainId
           ? {
               variant: 'success',
               title: 'Wallet connected',
-              description: `Connected on ${appConfig.chain.name}. No private key was requested or stored.`,
+              description: `Connected to ${walletLabel} on ${appConfig.chain.name}. No private key was requested or stored.`,
             }
           : {
               variant: 'warning',
@@ -213,11 +278,11 @@ export function WalletProvider({ children }) {
             },
       )
 
-      return accounts[0]
+      return account
     } catch (error) {
       const message = describeWalletError(error)
       setLastError(message)
-      setStatus(address ? 'connected' : 'disconnected')
+      setStatus('disconnected')
       notify({
         variant: 'error',
         title: 'Could not connect wallet',
@@ -225,7 +290,7 @@ export function WalletProvider({ children }) {
       })
       return null
     }
-  }, [provider, expectedChainId, notify, address])
+  }, [provider, expectedChainId, notify, walletLabel])
 
   const switchNetwork = useCallback(async () => {
     if (!provider) {
@@ -237,13 +302,14 @@ export function WalletProvider({ children }) {
       return false
     }
 
+    setLastError(null)
+
     try {
       await addQdayNetworkToWallet(provider)
       const currentChainId = parseChainId(
         await provider.request({ method: 'eth_chainId' }),
       )
       setChainId(currentChainId)
-      setLastError(null)
 
       if (currentChainId === expectedChainId) {
         notify({
@@ -256,10 +322,9 @@ export function WalletProvider({ children }) {
 
       return false
     } catch (error) {
-      const message =
-        error?.code === 4001
-          ? 'The network switch was declined in your wallet.'
-          : describeWalletError(error)
+      const message = isUserRejection(error)
+        ? 'The network switch was declined in your wallet.'
+        : describeWalletError(error)
       setLastError(message)
       notify({
         variant: 'error',
@@ -270,25 +335,53 @@ export function WalletProvider({ children }) {
     }
   }, [provider, expectedChainId, notify])
 
-  const refreshBalance = useCallback(async () => {
+  const refreshBalances = useCallback(async () => {
     if (!address) return null
 
-    try {
-      const value = await fetchTokenBalance(address)
-      setBalance(value)
-      setBalanceStatus('ready')
-      return value
-    } catch {
-      setBalanceStatus('error')
-      return null
+    setTokenState((current) => ({
+      address,
+      value: current.address === address ? current.value : null,
+      status: 'loading',
+    }))
+    setNativeState((current) => ({
+      address,
+      value: current.address === address ? current.value : null,
+      status: 'loading',
+    }))
+
+    const [tokenResult, nativeResult] = await Promise.allSettled([
+      fetchTokenBalance(address),
+      fetchNativeBalance(address),
+    ])
+
+    setTokenState({
+      address,
+      value: tokenResult.status === 'fulfilled' ? tokenResult.value : null,
+      status: tokenResult.status === 'fulfilled' ? 'ready' : 'error',
+    })
+    setNativeState({
+      address,
+      value: nativeResult.status === 'fulfilled' ? nativeResult.value : null,
+      status: nativeResult.status === 'fulfilled' ? 'ready' : 'error',
+    })
+
+    return {
+      token: tokenResult.status === 'fulfilled' ? tokenResult.value : null,
+      native: nativeResult.status === 'fulfilled' ? nativeResult.value : null,
     }
   }, [address])
+
+  // Retained for callers that only care about the tUSD8 balance.
+  const refreshBalance = useCallback(async () => {
+    const result = await refreshBalances()
+    return result?.token ?? null
+  }, [refreshBalances])
 
   const disconnect = useCallback(() => {
     setAddress(null)
     setChainId(null)
-    setBalance(null)
-    setBalanceStatus('idle')
+    setTokenState({ address: null, value: null, status: 'idle' })
+    setNativeState({ address: null, value: null, status: 'idle' })
     setStatus('disconnected')
     setLastError(null)
     notify({
@@ -305,17 +398,23 @@ export function WalletProvider({ children }) {
       status,
       address,
       chainId,
+      connectedChainName,
       balance,
       balanceStatus,
+      nativeBalance,
+      nativeBalanceStatus,
       lastError,
       isWalletAvailable,
       isConnected,
       isCorrectNetwork,
       isReady: isConnected && isCorrectNetwork,
+      isMetaMask,
+      walletLabel,
       connect,
       disconnect,
       switchNetwork,
       refreshBalance,
+      refreshBalances,
       expectedChainId,
     }),
     [
@@ -323,16 +422,22 @@ export function WalletProvider({ children }) {
       status,
       address,
       chainId,
+      connectedChainName,
       balance,
       balanceStatus,
+      nativeBalance,
+      nativeBalanceStatus,
       lastError,
       isWalletAvailable,
       isConnected,
       isCorrectNetwork,
+      isMetaMask,
+      walletLabel,
       connect,
       disconnect,
       switchNetwork,
       refreshBalance,
+      refreshBalances,
       expectedChainId,
     ],
   )

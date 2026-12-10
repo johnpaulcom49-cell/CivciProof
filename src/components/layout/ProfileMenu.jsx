@@ -6,6 +6,7 @@ import {
   LogOut,
   ReceiptText,
   Settings2,
+  Undo2,
   Wallet,
 } from 'lucide-react'
 import { Dropdown, DropdownItem, DropdownSeparator } from '@/components/common/Dropdown'
@@ -107,6 +108,9 @@ export function ProfileMenu() {
         <div className="p-1.5">
           <DropdownItem to="/contributions" icon={HandCoins}>
             My contributions
+          </DropdownItem>
+          <DropdownItem to="/refunds" icon={Undo2}>
+            Refund centre
           </DropdownItem>
           <DropdownItem to="/transactions" icon={ReceiptText}>
             Transaction history

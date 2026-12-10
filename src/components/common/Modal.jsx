@@ -17,6 +17,7 @@ export function Modal({
   const titleId = useId()
   const descriptionId = useId()
   const closeButtonRef = useRef(null)
+  const dialogRef = useRef(null)
   const reduceMotion = useReducedMotion()
   const [portalTarget] = useState(() =>
     typeof document !== 'undefined' ? document.body : null,
@@ -34,6 +35,24 @@ export function Modal({
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         onClose()
+        return
+      }
+
+      // Keep keyboard focus inside the dialog while it is open.
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusable = dialogRef.current.querySelectorAll(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        )
+        if (!focusable.length) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
       }
     }
 
@@ -71,6 +90,7 @@ export function Modal({
           />
           <div className="flex min-h-full items-end justify-center p-0 sm:items-center sm:p-6">
             <motion.div
+              ref={dialogRef}
               initial={
                 reduceMotion
                   ? false
