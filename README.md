@@ -11,6 +11,29 @@ only after the community's agreed verification conditions are satisfied.
 > **Testnet only.** tUSD8 and tQDAY have no real monetary value. CivicProof does
 > not hold, custodian or move user funds through a platform account.
 
+- **Live demo:** https://johnpaulcom49-cell.github.io/CivciProof/
+- **Repository:** https://github.com/johnpaulcom49-cell/CivciProof
+- **Network:** QDay Aevum Testnet · chain `44005` · RPC `https://rpc-test.qday.info`
+- **Token:** tUSD8 `0x456569838f1d43009A91ebA4263147Afd7233483` (6 decimals)
+- **Escrow contract:** not yet deployed on Aevum — see
+  [`docs/SUBMISSION_CHECKLIST.md`](docs/SUBMISSION_CHECKLIST.md) for the exact
+  remaining step (funded key → `contracts/script/DeployCivicProof.s.sol` →
+  ABI export → env vars → rebuild). The demo runs in honest
+  "contract not configured" mode until then; no demo data poses as chain data.
+
+### Screenshots
+
+| Dashboard | Verification Center |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard-desktop.jpg) | ![Verification Center](docs/screenshots/verification-desktop.jpg) |
+
+| Project detail (labelled demo) | Wallet modal |
+| --- | --- |
+| ![Project detail](docs/screenshots/project-detail-desktop.jpg) | ![Wallet modal](docs/screenshots/wallet-modal-desktop.jpg) |
+
+More captures (discover, create wizard, refunds, mobile) live in
+[`docs/screenshots/`](docs/screenshots/).
+
 ---
 
 ## Build status — Stage 5: Wallet connection and QDay network integration

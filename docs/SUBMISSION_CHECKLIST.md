@@ -12,7 +12,7 @@ Status key: ✅ done · ⏳ pending (owner action) · ❌ blocked (see note)
 | Contract source + tests | ✅ | `contracts/src/CivicProofEscrow.sol`, 46 Foundry tests passing |
 | Deployment scripts | ✅ | `contracts/script/DeployCivicProof.s.sol`, `export-abi.mjs` |
 | Frontend production build | ✅ | `npm run build` clean; SPA fallback configured (`vercel.json`, `public/_redirects`) |
-| Public demo URL | ⏳ | Deploy `dist/` to any static host; set production env (below). A locally built preview is not a public URL until hosted. |
+| Public demo URL | ✅ | https://johnpaulcom49-cell.github.io/CivciProof/ (GitHub Pages via `.github/workflows/deploy-pages.yml`; SPA deep links via `404.html` fallback; base-path-safe build). Production env: see below. |
 | Actual Aevum Testnet integration (frontend) | ✅ | Live RPC reads: block height, chain 44005 detection, tUSD8/tQDAY balances, explorer links |
 | Verified contract deployment on Aevum | ❌ | **Blocked:** needs a funded testnet key supplied locally by the owner (never in chat). Run the deploy script in `contracts/README.md`, then `node contracts/script/export-abi.mjs`, set `VITE_CIVICPROOF_CONTRACT_ADDRESS` + `VITE_CIVICPROOF_DEPLOYMENT_BLOCK`, rebuild, redeploy frontend. |
 | tUSD8 payment flow end-to-end on testnet | ❌ | Blocked by the same deployment step. Flow is implemented and contract-tested locally (incl. Anvil ABI round-trip), but no public testnet transaction exists yet. Do not claim otherwise. |
