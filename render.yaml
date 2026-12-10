@@ -1,0 +1,37 @@
+# Render Blueprint for the CivicProof API.
+# Database: create a free Neon PostgreSQL database and paste its connection
+# string into DATABASE_URL when prompted (sync: false = Render asks at
+# deploy time, nothing secret lives in this repo).
+services:
+  - type: web
+    name: civicproof-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npx prisma migrate deploy && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        value: https://johnpaulcom49-cell.github.io
+      - key: CORS_ORIGINS
+        value: https://johnpaulcom49-cell.github.io
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: QDAY_RPC_URL
+        value: https://rpc-test.qday.info
+      - key: QDAY_CHAIN_ID
+        value: "44005"
+      - key: CIVICPROOF_CONTRACT_ADDRESS
+        sync: false
+      - key: TUSD8_CONTRACT_ADDRESS
+        value: "0x456569838f1d43009A91ebA4263147Afd7233483"

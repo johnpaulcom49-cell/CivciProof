@@ -1,0 +1,312 @@
+// CivicProof — PostgreSQL schema (Prisma)
+// Token amounts are stored as integer base units in Decimal(65,0) columns.
+// JavaScript floats are never used for financial values: the API converts
+// between human decimal strings and base units with viem parse/formatUnits.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  COMMUNITY_ADMIN
+  CONTRACTOR
+  VERIFIER
+  DISPUTE_RESOLVER
+}
+
+enum ProjectStatus {
+  DRAFT
+  FUNDING
+  FUNDED
+  AWAITING_COMPLETION
+  UNDER_VERIFICATION
+  CHALLENGE_PERIOD
+  DISPUTED
+  COMPLETED
+  REFUNDABLE
+  CANCELLED
+  ARCHIVED
+}
+
+enum ContributionStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  REFUNDED
+}
+
+enum TransactionType {
+  PROJECT_CREATED
+  CONTRIBUTION
+  VERIFICATION
+  DISPUTE
+  DISPUTE_RESOLVED
+  PAYMENT_RELEASE
+  REFUND
+  OTHER
+}
+
+enum TransactionStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+}
+
+enum VerificationDecision {
+  APPROVED
+  REJECTED
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+}
+
+model User {
+  id            String   @id @default(cuid())
+  walletAddress String   @unique // always stored lowercased
+  username      String?  @unique
+  fullName      String?
+  email         String?  @unique
+  avatar        String?
+  bio           String?
+  location      String?
+  role          Role     @default(USER)
+  isVerified    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  projectsCreated   Project[]       @relation("ProjectCreator")
+  contributions     Contribution[]
+  verifierRoles     Verifier[]
+  disputesRaised    Dispute[]       @relation("DisputeRaisedBy")
+  disputesResolved  Dispute[]       @relation("DisputeResolver")
+  transactions      Transaction[]
+  notifications     Notification[]
+  activities        ProjectActivity[]
+  authNonces        AuthNonce[]
+
+  @@index([createdAt])
+}
+
+model Project {
+  id                    String        @id @default(cuid())
+  title                 String
+  slug                  String        @unique
+  description           String        @default("")
+  category              String        @default("Other")
+  communityName         String        @default("")
+  location              String        @default("")
+  coverImage            String?
+  // Integer base units (6 decimals for tUSD8), stored exactly.
+  fundingTarget         Decimal       @db.Decimal(65, 0)
+  amountRaised          Decimal       @default(0) @db.Decimal(65, 0)
+  contractorWallet      String
+  contractorDescription String        @default("")
+  disputeResolverWallet String?
+  creatorId             String
+  creator               User          @relation("ProjectCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  contractProjectId     Int?          @unique
+  contractAddress       String?
+  fundingDeadline       DateTime?
+  verificationDeadline  DateTime?
+  challengePeriod       Int? // seconds
+  approvalThreshold     Int           @default(6000) // basis points, 1..10000
+  status                ProjectStatus @default(DRAFT)
+  transactionHash       String?       @unique
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  images        ProjectImage[]
+  contributions Contribution[]
+  verifiers     Verifier[]
+  verifications Verification[]
+  disputes      Dispute[]
+  transactions  Transaction[]
+  activities    ProjectActivity[]
+  notifications Notification[]
+
+  @@index([status, createdAt])
+  @@index([category])
+  @@index([location])
+  @@index([creatorId])
+  @@index([contractProjectId])
+}
+
+model ProjectImage {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  imageUrl  String
+  publicId  String
+  imageType String // COVER | PHOTO | EVIDENCE | DOCUMENT
+  createdAt DateTime @default(now())
+
+  @@index([projectId, createdAt])
+}
+
+model Contribution {
+  id              String             @id @default(cuid())
+  projectId       String
+  project         Project            @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  contributorId   String
+  contributor     User               @relation(fields: [contributorId], references: [id], onDelete: Restrict)
+  amount          Decimal            @db.Decimal(65, 0) // base units
+  tokenAddress    String
+  transactionHash String             @unique
+  blockNumber     BigInt?
+  status          ContributionStatus @default(PENDING)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([projectId, createdAt])
+  @@index([contributorId, createdAt])
+  @@index([status])
+}
+
+model Verifier {
+  id            String   @id @default(cuid())
+  projectId     String
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  walletAddress String // lowercased
+  isAuthorized  Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  verifications Verification[]
+
+  @@unique([projectId, walletAddress])
+  @@index([walletAddress])
+  @@index([userId])
+}
+
+model Verification {
+  id              String               @id @default(cuid())
+  projectId       String
+  project         Project              @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  verifierId      String
+  verifier        Verifier             @relation(fields: [verifierId], references: [id], onDelete: Restrict)
+  decision        VerificationDecision
+  reason          String               @default("")
+  transactionHash String?              @unique
+  createdAt       DateTime             @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([verifierId])
+}
+
+model Dispute {
+  id            String        @id @default(cuid())
+  projectId     String
+  project       Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  raisedById    String
+  raisedBy      User          @relation("DisputeRaisedBy", fields: [raisedById], references: [id], onDelete: Restrict)
+  reason        String
+  evidenceUrl   String?
+  status        DisputeStatus @default(OPEN)
+  resolution    String?
+  resolverId    String?
+  resolver      User?         @relation("DisputeResolver", fields: [resolverId], references: [id], onDelete: SetNull)
+  transactionHash String?
+  createdAt     DateTime      @default(now())
+  resolvedAt    DateTime?
+
+  @@index([projectId, createdAt])
+  @@index([status])
+  @@index([raisedById])
+}
+
+model Transaction {
+  id              String            @id @default(cuid())
+  userId          String?
+  user            User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  projectId       String?
+  project         Project?          @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  transactionHash String
+  transactionType TransactionType
+  amount          Decimal?          @db.Decimal(65, 0) // base units when applicable
+  tokenAddress    String?
+  blockNumber     BigInt?
+  status          TransactionStatus @default(PENDING)
+  createdAt       DateTime          @default(now())
+
+  // One transaction can emit several relevant events (e.g. a contribution
+  // that also reaches the funding target), so uniqueness is per type+project;
+  // exact per-log de-duplication lives in ProcessedEvent.
+  @@unique([transactionHash, transactionType, projectId])
+  @@index([userId, createdAt])
+  @@index([projectId, createdAt])
+  @@index([status])
+}
+
+model Notification {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  message         String
+  type            String   @default("INFO")
+  isRead          Boolean  @default(false)
+  relatedProjectId String?
+  relatedProject  Project? @relation(fields: [relatedProjectId], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
+
+  @@index([userId, isRead, createdAt])
+}
+
+model ProjectActivity {
+  id           String   @id @default(cuid())
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId       String?
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  activityType String
+  description  String
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model AuthNonce {
+  id            String   @id @default(cuid())
+  walletAddress String // lowercased
+  nonce         String
+  expiresAt     DateTime
+  usedAt        DateTime?
+  createdAt     DateTime @default(now())
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([walletAddress, expiresAt])
+}
+
+/// De-duplication ledger for blockchain event sync: one row per log.
+model ProcessedEvent {
+  id              String   @id @default(cuid())
+  transactionHash String
+  logIndex        Int
+  blockNumber     BigInt
+  eventName       String
+  contractAddress String
+  createdAt       DateTime @default(now())
+
+  @@unique([transactionHash, logIndex])
+  @@index([blockNumber])
+}
+
+/// Singleton row (id = 1) tracking the sync cursor.
+model SyncState {
+  id                 Int      @id @default(1)
+  lastProcessedBlock BigInt   @default(0)
+  updatedAt          DateTime @updatedAt
+}

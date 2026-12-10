@@ -35,6 +35,8 @@ import {
   readProjects,
 } from '@/services/escrow'
 import { listLocalProjects, subscribeToProjects } from '@/services/projects'
+import { isApiConfigured, projectsApi } from '@/services/api'
+import { mapApiProject } from '@/services/backendProjects'
 import { formatInteger } from '@/utils/format'
 import { cn } from '@/utils/cn'
 
@@ -148,6 +150,78 @@ function RegistrySummary({ className }) {
         </span>
       </div>
     </div>
+  )
+}
+
+function BackendProjectsSection() {
+  const [state, setState] = useState({ status: 'idle', projects: [], error: '' })
+
+  useEffect(() => {
+    if (!isApiConfigured) return undefined
+    let active = true
+    projectsApi
+      .list({ limit: 12, sort: 'newest' })
+      .then((data) => {
+        if (!active) return
+        setState({
+          status: 'ready',
+          projects: (data?.items || []).map(mapApiProject),
+          error: '',
+        })
+      })
+      .catch((error) => {
+        if (active) {
+          setState({
+            status: 'error',
+            projects: [],
+            error: error?.message || 'Saved projects could not be loaded.',
+          })
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  if (!isApiConfigured) return null
+  if (state.status === 'ready' && !state.projects.length) return null
+
+  return (
+    <section className="mb-6">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="type-eyebrow text-brand-700">Saved records</p>
+          <h2 className="mt-1 font-display text-lg font-bold tracking-[-0.03em] text-ink">
+            Projects in the CivicProof database
+          </h2>
+        </div>
+        <Badge variant="lime" size="xs" dot>
+          PostgreSQL · API reads
+        </Badge>
+      </div>
+      {state.status === 'idle' ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="Loading saved projects">
+          {[0, 1, 2].map((index) => (
+            <div
+              key={index}
+              className="h-64 animate-pulse rounded-3xl border border-line bg-surface-raised"
+            />
+          ))}
+        </div>
+      ) : state.status === 'error' ? (
+        <p className="rounded-2xl border border-danger-100 bg-danger-50 px-4 py-3 text-[0.72rem] leading-relaxed text-danger-600">
+          {state.error}
+        </p>
+      ) : (
+        <StaggerGroup className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {state.projects.map((project) => (
+            <StaggerItem key={project.backendId} className="h-full">
+              <ProjectCard project={project} className="h-full" />
+            </StaggerItem>
+          ))}
+        </StaggerGroup>
+      )}
+    </section>
   )
 }
 
@@ -331,6 +405,8 @@ export function DiscoverProjects() {
           )}
         </section>
       ) : null}
+
+      <BackendProjectsSection />
 
       <div className="rounded-3xl border border-line bg-surface p-4 shadow-soft sm:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

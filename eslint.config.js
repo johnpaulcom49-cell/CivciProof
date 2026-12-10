@@ -7,6 +7,9 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 export default defineConfig([
   globalIgnores([
     'dist',
+    // Backend is a separate Node package (server/package.json) with its own
+    // runtime globals; it is not part of the frontend browser lint scope.
+    'server/**',
     'contracts/out',
     'contracts/cache',
     'contracts/lib',

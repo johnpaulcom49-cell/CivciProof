@@ -12,6 +12,7 @@ import {
   getChainDisplayName,
 } from '@/services/chain'
 import { fetchNativeBalance, fetchTokenBalance } from '@/services/network'
+import { authApi, isApiConfigured } from '@/services/api'
 import { useNotifications } from '@/context/NotificationContext'
 
 const WalletContext = createContext(null)
@@ -79,12 +80,30 @@ export function WalletProvider({ children }) {
     status: 'idle',
   })
   const [lastError, setLastError] = useState(null)
+  // Keyed by wallet address (same pattern as balances below) so switching
+  // accounts never shows another wallet's backend session.
+  const [backendState, setBackendState] = useState({
+    address: null,
+    user: null,
+    status: isApiConfigured ? 'idle' : 'disabled',
+  })
 
   const expectedChainId = appConfig.chain.id
   const isWalletAvailable = Boolean(provider)
   const isConnected = Boolean(address)
   const isCorrectNetwork = chainId === expectedChainId
   const isMetaMask = Boolean(provider?.isMetaMask)
+  const backendUser =
+    backendState.address && backendState.address.toLowerCase() === address?.toLowerCase()
+      ? backendState.user
+      : null
+  const backendStatus = !address
+    ? isApiConfigured
+      ? 'idle'
+      : 'disabled'
+    : backendState.address?.toLowerCase() === address.toLowerCase()
+      ? backendState.status
+      : 'idle'
   const connectedChainName = getChainDisplayName(chainId)
   const walletLabel = isMetaMask ? 'MetaMask' : 'Browser wallet'
 
@@ -178,6 +197,46 @@ export function WalletProvider({ children }) {
       provider.removeListener?.('chainChanged', handleChainChanged)
     }
   }, [provider, notify])
+
+  // Restore an existing backend session (HTTP-only cookie) without ever
+  // prompting a signature on page load. Signing happens only inside the
+  // explicit connect() gesture below.
+  useEffect(() => {
+    if (!isApiConfigured || !address) return undefined
+    let active = true
+    authApi
+      .me()
+      .then((data) => {
+        if (!active) return
+        if (data?.user && data.user.walletAddress?.toLowerCase() === address.toLowerCase()) {
+          setBackendState({ address, user: data.user, status: 'ready' })
+        } else {
+          setBackendState({ address, user: null, status: 'idle' })
+        }
+      })
+      .catch(() => {
+        if (active) setBackendState({ address, user: null, status: 'idle' })
+      })
+    return () => {
+      active = false
+    }
+  }, [address])
+
+  const signInToBackend = useCallback(
+    async (account) => {
+      if (!isApiConfigured || !provider || !account) return null
+      setBackendState({ address: account, user: null, status: 'pending' })
+      const { message } = await authApi.requestNonce(account)
+      const signature = await provider.request({
+        method: 'personal_sign',
+        params: [message, account],
+      })
+      const data = await authApi.verify(account, message, signature)
+      setBackendState({ address: account, user: data.user, status: 'ready' })
+      return data.user
+    },
+    [provider],
+  )
 
   useEffect(() => {
     if (!address) return undefined
@@ -278,6 +337,24 @@ export function WalletProvider({ children }) {
             },
       )
 
+      // Optional backend session: proves wallet control to the API so
+      // records created from this wallet persist in PostgreSQL. Failure
+      // here never undoes the wallet connection itself.
+      if (isApiConfigured && currentChainId === expectedChainId) {
+        try {
+          await signInToBackend(account)
+        } catch (backendError) {
+          setBackendState({ address: account, user: null, status: 'idle' })
+          notify({
+            variant: 'warning',
+            title: 'Backend sign-in skipped',
+            description: isUserRejection(backendError)
+              ? 'You declined to sign the backend sign-in message. Wallet features still work; saved records stay local to this browser.'
+              : `Wallet connected, but backend sign-in failed: ${backendError?.message || 'unknown error'}. You can retry from the wallet menu.`,
+          })
+        }
+      }
+
       return account
     } catch (error) {
       const message = describeWalletError(error)
@@ -290,7 +367,7 @@ export function WalletProvider({ children }) {
       })
       return null
     }
-  }, [provider, expectedChainId, notify, walletLabel])
+  }, [provider, expectedChainId, notify, walletLabel, signInToBackend])
 
   const switchNetwork = useCallback(async () => {
     if (!provider) {
@@ -378,6 +455,14 @@ export function WalletProvider({ children }) {
   }, [refreshBalances])
 
   const disconnect = useCallback(() => {
+    if (isApiConfigured) {
+      authApi.logout().catch(() => {})
+    }
+    setBackendState({
+      address: null,
+      user: null,
+      status: isApiConfigured ? 'idle' : 'disabled',
+    })
     setAddress(null)
     setChainId(null)
     setTokenState({ address: null, value: null, status: 'idle' })
@@ -416,6 +501,10 @@ export function WalletProvider({ children }) {
       refreshBalance,
       refreshBalances,
       expectedChainId,
+      backendUser,
+      backendStatus,
+      signInToBackend,
+      isBackendConfigured: isApiConfigured,
     }),
     [
       provider,
@@ -439,6 +528,9 @@ export function WalletProvider({ children }) {
       refreshBalance,
       refreshBalances,
       expectedChainId,
+      backendUser,
+      backendStatus,
+      signInToBackend,
     ],
   )
 

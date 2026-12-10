@@ -52,6 +52,8 @@ import {
   readProjectEvents,
   readProjectHeldFunds,
 } from '@/services/escrow'
+import { isApiConfigured, projectsApi } from '@/services/api'
+import { mapApiProject } from '@/services/backendProjects'
 import { explorerTxUrl } from '@/services/chain'
 import {
   formatDateTime,
@@ -293,8 +295,8 @@ function TimelineItem({ item, last }) {
   )
 }
 
-function VerificationFacts({ project, isLocal, isOnChain }) {
-  if (!isLocal && !isOnChain) {
+function VerificationFacts({ project, isLocal, isOnChain, isBackend = false }) {
+  if (!isLocal && !isOnChain && !isBackend) {
     return (
       <p className="rounded-xl border border-lime-300/70 bg-lime-100/45 p-3 text-[0.65rem] leading-relaxed text-lime-600">
         This sample brief lists conditions for preview only. No verifier
@@ -353,6 +355,38 @@ export function ProjectDetails() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [eventState, setEventState] = useState({ id: null, events: [] })
   const [heldState, setHeldState] = useState({ id: null, amount: null })
+  const [backendState, setBackendState] = useState({
+    id: null,
+    status: 'idle',
+    project: null,
+  })
+
+  // Backend (PostgreSQL) project records, when the API is configured.
+  // Demo/local/on-chain resolution keeps precedence in the derivation below;
+  // a backend record only fills records that exist solely in the database.
+  useEffect(() => {
+    if (chainProjectId || !isApiConfigured) return undefined
+    let active = true
+    projectsApi
+      .get(projectId)
+      .then((data) => {
+        if (active && data?.project) {
+          setBackendState({
+            id: projectId,
+            status: 'ready',
+            project: mapApiProject(data.project),
+          })
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setBackendState({ id: projectId, status: 'error', project: null })
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [chainProjectId, projectId, refreshKey])
 
   useEffect(() => {
     if (!chainProjectId || !isEscrowConfigured) return undefined
@@ -437,10 +471,15 @@ export function ProjectDetails() {
   const chainProject = chainLoaded ? chainState.project : null
 
   const localProject = chainProjectId ? null : getLocalProject(projectId)
-  const project = chainProject || localProject || findDemoProject(projectId)
+  const demoProject = findDemoProject(projectId)
+  const backendProject =
+    backendState.id === projectId ? backendState.project : null
+  const project =
+    chainProject || localProject || backendProject || demoProject
   const isLocal = Boolean(project?.isLocalDraft)
   const isOnChain = Boolean(project?.isOnChain || project?.publication?.onChain)
-  const isDemo = Boolean(project && !isLocal && !isOnChain)
+  const isBackend = Boolean(project?.isBackend)
+  const isDemo = Boolean(project && !isLocal && !isOnChain && !isBackend)
   const refreshProject = () => setRefreshKey((value) => value + 1)
 
   if (chainProjectId && chainStatus === 'loading') {
@@ -661,6 +700,10 @@ export function ProjectDetails() {
           <Badge variant="success" size="sm" dot>
             Published on-chain
           </Badge>
+        ) : isBackend ? (
+          <Badge variant="success" size="sm" dot>
+            Saved record · CivicProof database
+          </Badge>
         ) : (
           <Badge variant="lime" size="sm" dot>
             Demo project · not an on-chain record
@@ -831,7 +874,9 @@ export function ProjectDetails() {
               <Info className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
               {isLocal
                 ? 'Local drafts cannot accept contributions. No transaction will be submitted until the registry and escrow contracts are deployed and a real receipt confirms publication.'
-                : `${DEMO_DATA_NOTICE} Contributions are disabled for preview projects.`}
+                : isBackend
+                  ? 'Saved project record from the CivicProof backend database. Funds move only through the escrow contract — this page shows the stored record, and on-chain state (when published) is read from the contract.'
+                  : `${DEMO_DATA_NOTICE} Contributions are disabled for preview projects.`}
             </p>
           </div>
         </div>
@@ -1080,7 +1125,13 @@ export function ProjectDetails() {
                     variant={isLocal ? 'warning' : isOnChain ? 'success' : 'lime'}
                     size="xs"
                   >
-                    {isLocal ? 'Draft terms' : isOnChain ? 'Contract terms' : 'Sample terms'}
+                    {isLocal
+                      ? 'Draft terms'
+                      : isOnChain
+                        ? 'Contract terms'
+                        : isBackend
+                          ? 'Saved record'
+                          : 'Sample terms'}
                   </Badge>
                 }
               />
@@ -1096,7 +1147,7 @@ export function ProjectDetails() {
                   </li>
                 ))}
               </ul>
-              <VerificationFacts project={project} isLocal={isLocal} isOnChain={isOnChain} />
+              <VerificationFacts project={project} isLocal={isLocal} isOnChain={isOnChain} isBackend={isBackend} />
 
               {isOnChain ? (
                 <div className="mt-4 space-y-3.5">

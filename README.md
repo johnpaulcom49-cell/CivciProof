@@ -571,6 +571,25 @@ trapping, Escape/focus restore, and reduced-motion behaviour.
 
 ---
 
+## Backend API (Phase 12)
+
+`server/` contains the production backend: Node.js + Express + Prisma +
+PostgreSQL, wallet-signature authentication (single-use nonces, HTTP-only
+session cookies), Zod validation, Helmet/CORS/rate-limiting, Cloudinary
+uploads, chain-verified contribution/verification/dispute recording, a
+database-backed blockchain event-sync service, notifications and a dashboard
+API. Projects, contributions, verifications, disputes, transactions and
+notifications persist in PostgreSQL across refreshes, logout/login and
+server restarts (proven by the backend test suite, including a restart
+persistence test). The frontend activates it only when `VITE_API_URL` is set
+at build time; the public GitHub Pages demo runs frontend+contract-only.
+Full setup (local embedded PostgreSQL, Neon + Render deployment) is in
+[`server/README.md`](server/README.md). The backend never holds funds or
+private keys, and refuses chain-verification (`503`) until
+`CIVICPROOF_CONTRACT_ADDRESS` is configured — it never fakes confirmations.
+
+---
+
 ## Dependencies and licenses
 
 All third-party dependencies and their licenses are documented in

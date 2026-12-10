@@ -28,6 +28,7 @@ import {
   describeEscrowError,
   isEscrowConfigured,
 } from '@/services/escrow'
+import { isApiConfigured, projectsApi } from '@/services/api'
 import {
   createImagePreview,
   hashFile,
@@ -347,6 +348,9 @@ export function ProjectWizard({ existingProject = null }) {
   const [savingDraft, setSavingDraft] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [draftId, setDraftId] = useState(existingProject?.id || null)
+  const [backendProjectId, setBackendProjectId] = useState(
+    existingProject?.backendProjectId || null,
+  )
   const [savedAt, setSavedAt] = useState(existingProject?.updatedAt || null)
   const [publishing, setPublishing] = useState(false)
   const [txStatus, setTxStatus] = useState('idle')
@@ -584,6 +588,66 @@ export function ProjectWizard({ existingProject = null }) {
     })
   }
 
+  // Persist to the backend when configured + signed in. Never blocks the
+  // local/on-chain flow: failures surface as a warning and the local draft
+  // (or chain event sync) remains the fallback record.
+  const registerWithBackend = async ({ status, contractProjectId, transactionHash } = {}) => {
+    if (!isApiConfigured || !wallet.backendUser) return null
+    const toIso = (value) => {
+      if (!value) return undefined
+      const date = new Date(`${value}T23:59:59`)
+      return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
+    }
+    const payload = {
+      title: form.title.trim(),
+      description: [form.description, form.problem]
+        .map((part) => String(part || '').trim())
+        .filter(Boolean)
+        .join('\n\n'),
+      category: form.category || 'Other',
+      communityName: form.community || '',
+      location: form.location || '',
+      fundingTarget: String(form.target || ''),
+      contractorWallet: String(form.contractorAddress || '').trim() || wallet.address,
+      contractorDescription: form.contractorDescription || '',
+      disputeResolverWallet: String(form.disputeResolver || '').trim() || undefined,
+      approvalThreshold: Math.round(
+        (Number(form.minimumApproval) || 70) * 100,
+      ),
+      fundingDeadline: toIso(form.fundingDeadline),
+      verificationDeadline: toIso(form.verificationDeadline),
+      challengePeriod:
+        (Number(form.challengePeriod) || 7) * 24 * 3600,
+      verifierWallets: getVerifierAddresses(form.verifierAddresses),
+      status: status || 'DRAFT',
+      contractProjectId,
+      transactionHash,
+    }
+    try {
+      const saved = backendProjectId
+        ? await projectsApi.update(backendProjectId, {
+            title: payload.title,
+            description: payload.description,
+            category: payload.category,
+            communityName: payload.communityName,
+            location: payload.location,
+            contractorDescription: payload.contractorDescription,
+            status: payload.status === 'FUNDING' ? 'FUNDING' : undefined,
+          })
+        : await projectsApi.create(payload)
+      const savedProject = saved?.project || saved
+      if (savedProject?.id) setBackendProjectId(savedProject.id)
+      return savedProject
+    } catch (backendError) {
+      notify({
+        variant: 'warning',
+        title: 'Saved locally; backend save pending',
+        description: backendError?.message || 'The backend could not be reached.',
+      })
+      return null
+    }
+  }
+
   const persistDraft = ({ exit = false, silent = false } = {}) => {
     if (!form.title.trim()) {
       setStep(0)
@@ -609,6 +673,7 @@ export function ProjectWizard({ existingProject = null }) {
       })
       setDraftId(project.id)
       setSavedAt(project.updatedAt)
+      void registerWithBackend({ status: 'DRAFT' })
       if (!silent) {
         notify({
           variant: 'success',
@@ -770,6 +835,12 @@ export function ProjectWizard({ existingProject = null }) {
       } catch {
         // The on-chain project exists even if browser storage is unavailable.
       }
+
+      await registerWithBackend({
+        status: 'FUNDING',
+        contractProjectId: result.projectId,
+        transactionHash: result.hash,
+      })
 
       setTxStatus('confirmed')
       setTxHash(result.hash)

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   BadgeCheck,
   Bell,
@@ -8,6 +8,9 @@ import {
 import { Badge } from '@/components/common/Badge'
 import { Dropdown } from '@/components/common/Dropdown'
 import { demoNotifications } from '@/data/demoProjects'
+import { useWallet } from '@/context/WalletContext'
+import { isApiConfigured, notificationsApi } from '@/services/api'
+import { formatDateTime } from '@/utils/format'
 import { cn } from '@/utils/cn'
 
 const notificationStyles = {
@@ -25,11 +28,46 @@ const notificationStyles = {
   },
 }
 
+function apiNotificationStyle(type) {
+  const value = String(type || '')
+  if (/VERIF|COMPLETION/i.test(value)) return 'verification'
+  if (/PAYMENT|COMPLETED|REFUND/i.test(value)) return 'completed'
+  return 'contribution'
+}
+
 export function NotificationMenu() {
+  const wallet = useWallet()
+  const useBackend = isApiConfigured && Boolean(wallet.backendUser)
   const [notifications, setNotifications] = useState(() =>
     demoNotifications.map((notification) => ({ ...notification })),
   )
   const unread = notifications.filter((notification) => notification.unread).length
+
+  useEffect(() => {
+    if (!useBackend) return undefined
+    let active = true
+    notificationsApi
+      .list()
+      .then((data) => {
+        if (!active) return
+        setNotifications(
+          (data?.items || []).map((item) => ({
+            id: item.id,
+            title: item.title,
+            description: item.message,
+            time: item.createdAt ? formatDateTime(item.createdAt) : '',
+            unread: !item.isRead,
+            type: apiNotificationStyle(item.type),
+          })),
+        )
+      })
+      .catch(() => {
+        // Keep the last known list rather than blanking notifications.
+      })
+    return () => {
+      active = false
+    }
+  }, [useBackend, wallet.backendUser?.id])
 
   const markRead = (id) => {
     setNotifications((current) =>
@@ -39,12 +77,18 @@ export function NotificationMenu() {
           : notification,
       ),
     )
+    if (useBackend) {
+      notificationsApi.markRead(id).catch(() => {})
+    }
   }
 
   const markAllRead = () => {
     setNotifications((current) =>
       current.map((notification) => ({ ...notification, unread: false })),
     )
+    if (useBackend) {
+      notificationsApi.markAllRead().catch(() => {})
+    }
   }
 
   return (
@@ -83,8 +127,8 @@ export function NotificationMenu() {
       <div className="flex items-center justify-between gap-3 border-b border-line px-3.5 py-3">
         <div className="flex items-center gap-2">
           <p className="text-sm font-semibold text-ink">Notifications</p>
-          <Badge variant="lime" size="xs">
-            Demo
+          <Badge variant={useBackend ? 'success' : 'lime'} size="xs">
+            {useBackend ? 'Live' : 'Demo'}
           </Badge>
         </div>
         {unread ? (
@@ -156,17 +200,20 @@ export function NotificationMenu() {
         <div className="px-4 py-8 text-center">
           <p className="text-xs font-semibold text-ink">No notifications</p>
           <p className="mt-1 text-[0.65rem] leading-relaxed text-muted">
-            You're all caught up in this preview workspace.
+            {useBackend
+              ? 'New contributions, verifications and disputes will appear here.'
+              : "You're all caught up in this preview workspace."}
           </p>
         </div>
       )}
 
       <div className="flex items-center justify-between gap-3 border-t border-line bg-surface-raised px-3.5 py-2.5">
         <p className="text-[0.6rem] leading-relaxed text-faint">
-          Sample notifications for interface preview. No live alerts are being
-          delivered.
+          {useBackend
+            ? 'Live notifications from the CivicProof backend.'
+            : 'Sample notifications for interface preview. No live alerts are being delivered.'}
         </p>
-        {notifications.length ? (
+        {notifications.length && !useBackend ? (
           <button
             type="button"
             onClick={() => setNotifications([])}

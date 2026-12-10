@@ -22,6 +22,7 @@ import {
   prepareContribution,
 } from '@/services/escrow'
 import { formatTokenAmount } from '@/utils/format'
+import { contributionsApi, isApiConfigured } from '@/services/api'
 
 function ReviewRow({ label, value, mono = false }) {
   return (
@@ -132,6 +133,24 @@ export function ContributePanel({ project, onConfirmed }) {
         description: `${review.amountFormatted} tUSD8 is now held in the CivicProof escrow contract.`,
       })
       await wallet.refreshBalances()
+
+      // Ask the backend to independently verify + record this contribution.
+      // The chain transaction is already final; a backend failure only
+      // delays the DB record (event sync reconciles it later).
+      if (isApiConfigured && wallet.backendUser) {
+        try {
+          await contributionsApi.verify(result.hash)
+        } catch (backendError) {
+          notify({
+            variant: 'info',
+            title: 'Backend recording pending',
+            description:
+              backendError?.message ||
+              'The contribution is confirmed on-chain; the backend will reconcile it from chain events.',
+          })
+        }
+      }
+
       onConfirmed?.(result.project)
     } catch (submitError) {
       const message = describeEscrowError(submitError)
