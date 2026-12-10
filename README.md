@@ -13,9 +13,10 @@ only after the community's agreed verification conditions are satisfied.
 
 ---
 
-## Build status — Stage 1: Foundation
+## Build status — Stage 4: Project creation and management
 
-This repository currently contains the Stage 1 application foundation:
+This repository currently contains the application foundation plus the complete
+community project creation and management experience:
 
 - React + Vite + JavaScript (JSX) application shell.
 - Tailwind CSS v4 design system (forest, mint and lime on warm off-white) with
@@ -36,15 +37,22 @@ This repository currently contains the Stage 1 application foundation:
   Streetlight Installation`, `Community Water Pipeline Repair` and `Rural Health
   Centre Electricity Restoration`), plus sample contributions, activity and
   transaction rows for visual development.
+- A five-step project creation wizard covering project information, funding
+  terms, verification settings, evidence and review.
+- Browser-local draft management: resume, inspect and delete drafts from the
+  Create Project page.
+- A detailed project page that renders demo projects and local drafts with
+  community information, contractor details, evidence, verification conditions,
+  transaction activity, lifecycle state and timeline.
 - Environment-driven configuration and documented dependencies.
 - Foundry workspace scaffold for the upcoming escrow and registry contracts.
 
 **Not built yet (later stages):** escrow/registry Solidity contracts, on-chain
-project creation, contributions, verification workflows and transaction
+project publishing, contributions, verification transactions and transaction
 indexing. Those areas still show clear, honest empty states. The four preview
-projects and their related rows are sample data marked **Demo** / **Sample** on
-every surface — they are not deployed contracts, escrow events or blockchain
-records, and they never seed a wallet balance. There are **no fake transaction
+projects, their related rows and newly created **local drafts** are not deployed
+contracts, escrow events or blockchain records. They never seed a wallet balance
+and the UI never invents a transaction hash. There are **no fake transaction
 hashes or fictional balances** in this build.
 
 ---
@@ -176,13 +184,14 @@ Civicproof/
 │   │   ├── layout/             AppLayout, Sidebar, Topbar, PageHeader…
 │   │   ├── motion/             Reveal, StaggerGroup, PageTransition
 │   │   ├── dashboard/          Featured project, activity, funding, transactions
-│   │   ├── projects/           Shared project card and funding progress
+│   │   ├── projects/           Shared project card, funding progress
+│   │   │   └── create/         Five-step wizard, review and file validation
 │   │   └── wallet/             Wallet button, wallet modal, route gate
-│   ├── config/                 Environment config and navigation model
+│   ├── config/                 Environment config, navigation, categories/statuses
 │   ├── context/                Notification, wallet and network providers
 │   ├── data/                   Labelled demo projects and preview datasets
 │   ├── pages/                  Dashboard, Discover, Create, Details, etc.
-│   ├── services/               QDay chain reads and wallet network helpers
+│   ├── services/               QDay reads, local drafts, contract input mapper
 │   ├── utils/                  Formatting, clipboard, class utilities
 │   ├── App.jsx                 Providers, route table, lazy page loading
 │   ├── index.css               Tailwind v4 theme and design tokens
@@ -214,6 +223,61 @@ renders.
 
 ---
 
+## Project creation and management
+
+`/create-project` is a five-step wizard:
+
+1. **Project information** — title, category, community, location, detailed
+   description and the problem being solved.
+2. **Funding details** — tUSD8 target, funding deadline, contractor wallet and
+   contractor scope.
+3. **Verification settings** — authorized verifier wallet addresses, minimum
+   approval percentage, verification deadline, challenge period and dispute
+   resolver.
+4. **Project evidence** — cover image, supporting photographs, supporting
+   documents and a location description. File type and size limits are enforced
+   per field.
+5. **Review and submission** — a complete summary, required confirmations and a
+   local draft save.
+
+The wizard **does not publish a project on-chain**. Saving creates a browser-local
+draft under `civicproof.projects.v1` with `publication.onChain = false` and no
+transaction hash. The Create Project page lists saved drafts so they can be
+resumed, viewed or deleted. Project details pages read the same local records and
+label them as drafts.
+
+### Evidence handling
+
+- Cover images are accepted as JPEG, PNG or WebP up to 4 MB.
+- Supporting photographs are limited to 6 files of up to 5 MB each.
+- Supporting documents are limited to 5 files of up to 10 MB each.
+- Images are resized and compressed into local previews for browser storage.
+- A SHA-256 hash is calculated locally for each selected file where the browser
+  supports `crypto.subtle`.
+- Files are **not uploaded, pinned or made permanently available on-chain**. The
+  UI states this explicitly and never claims a local preview is already stored
+  permanently.
+
+### Contract preparation
+
+`src/services/projects.js` exports `buildContractProjectInput`, which maps a
+local draft to the arguments the future registry/escrow contract will need:
+title, category, metadata hash, funding target, funding deadline, contractor,
+verifier addresses, minimum approval in basis points, verification deadline,
+challenge period and dispute resolver. `publishProjectToContract` is deliberately
+unimplemented until the contracts are deployed. Publication must only be shown as
+successful after a real transaction receipt, never after a submitted wallet
+prompt.
+
+### Funding states
+
+The shared status vocabulary in `src/config/projectOptions.js` supports `Draft`,
+`Funding`, `Successfully Funded`, `Funding Failed`, `Awaiting Completion`,
+`Under Verification`, `Disputed`, `Completed` and `Refund Available`. The project
+details page shows the current state, its meaning and the supported lifecycle.
+
+---
+
 ## Data integrity rules
 
 These rules are part of the product, not just engineering preferences:
@@ -232,9 +296,17 @@ These rules are part of the product, not just engineering preferences:
    after a transaction is signed through the app.
 5. **Clear empty states.** Areas without a deployed contract or real activity
    explain what is missing and why.
-6. **Photos are not proof.** Uploaded photographs support human verification;
-   they do not independently prove physical work quality or completion.
-7. **Testnet only.** No mainnet deployment and no real-value tokens.
+6. **Local drafts are not on-chain projects.** A draft saved by the wizard stays
+   in browser storage with `publication.onChain = false`. It has no contract
+   address and no transaction hash, and the UI labels it accordingly on every
+   surface.
+7. **Publication requires a receipt.** No project is described as deployed until
+   the registry/escrow transaction succeeds and returns a receipt. A submitted
+   wallet prompt is not publication.
+8. **Photos are not proof.** Uploaded photographs support human verification;
+   they do not independently prove physical work quality or completion. File
+   hashes detect changes; they do not prove what an image shows.
+9. **Testnet only.** No mainnet deployment and no real-value tokens.
 
 Live network values on the dashboard are fetched from the configured QDay Aevum
 RPC. If the RPC is unavailable, the UI says so instead of falling back to
@@ -288,8 +360,8 @@ separately.
 | --- | --- | --- |
 | 1 | Foundation, design system, routing, wallet shell, live reads, labelled demo dashboard preview | Complete |
 | 2 | Escrow and registry smart contracts + tests | Next |
-| 3 | Project creation and on-chain publishing | Planned |
-| 4 | Discovery, funding and project details | Planned |
-| 5 | Community verification workflow | Planned |
-| 6 | Transaction history and contribution records | Planned |
-| 7 | Hardening, accessibility, final QA | Planned |
+| 3 | Project creation and management wizard, local drafts, contract-input preparation | Complete (on-chain publishing pending contracts) |
+| 4 | Discovery, funding and project-details experience | Preview complete |
+| 5 | Community verification workflow | Preview scaffolded |
+| 6 | Transaction history and contribution records | Preview complete |
+| 7 | Hardening, accessibility, final QA | In progress |

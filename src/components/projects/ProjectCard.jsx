@@ -2,10 +2,12 @@ import { Link } from 'react-router-dom'
 import {
   ArrowUpRight,
   CalendarDays,
+  ImageOff,
   MapPin,
   Users,
 } from 'lucide-react'
 import { StatusBadge } from '@/components/common/Badge'
+import { getProjectDataLabel } from '@/services/projects'
 import { formatInteger } from '@/utils/format'
 import { cn } from '@/utils/cn'
 
@@ -21,10 +23,10 @@ function formatDeadline(value) {
 }
 
 export function FundingProgress({ project, className, showLabels = true }) {
-  const percent = Math.min(
-    100,
-    Math.round((project.raised / project.target) * 100),
-  )
+  const target = Number(project.target) || 0
+  const raised = Number(project.raised) || 0
+  const percent =
+    target > 0 ? Math.min(100, Math.round((raised / target) * 100)) : 0
 
   return (
     <div className={cn('min-w-0', className)}>
@@ -68,10 +70,11 @@ export function FundingProgress({ project, className, showLabels = true }) {
 }
 
 export function ProjectCard({ project, className, compact = false }) {
-  const percent = Math.min(
-    100,
-    Math.round((project.raised / project.target) * 100),
-  )
+  const target = Number(project.target) || 0
+  const raised = Number(project.raised) || 0
+  const percent =
+    target > 0 ? Math.min(100, Math.round((raised / target) * 100)) : 0
+  const dataLabel = getProjectDataLabel(project)
 
   return (
     <Link
@@ -88,13 +91,19 @@ export function ProjectCard({ project, className, compact = false }) {
           compact ? 'aspect-[16/9]' : 'aspect-[16/10]',
         )}
       >
-        <img
-          src={project.image}
-          alt={project.imageAlt}
-          loading="lazy"
-          decoding="async"
-          className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-        />
+        {project.image ? (
+          <img
+            src={project.image}
+            alt={project.imageAlt}
+            loading="lazy"
+            decoding="async"
+            className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+          />
+        ) : (
+          <span className="absolute inset-0 grid place-items-center bg-gradient-to-br from-pine-800 to-pine-950 text-white/35">
+            <ImageOff className="size-8" aria-hidden="true" />
+          </span>
+        )}
         <div
           className="absolute inset-0 bg-gradient-to-t from-pine-950/70 via-pine-950/5 to-transparent"
           aria-hidden="true"
@@ -102,7 +111,7 @@ export function ProjectCard({ project, className, compact = false }) {
         <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
           <StatusBadge status={project.status} size="sm" />
           <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-pine-950/55 px-2 py-1 text-[0.55rem] font-bold uppercase tracking-[0.13em] text-white/80 backdrop-blur-md">
-            Demo
+            {dataLabel}
           </span>
         </div>
         <p className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-pine-950/50 px-2.5 py-1 text-[0.63rem] font-medium text-white/85 backdrop-blur-md">

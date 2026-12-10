@@ -1,3 +1,4 @@
+import { getFundingStatusMeta } from '@/config/projectOptions'
 import { cn } from '@/utils/cn'
 
 const variants = {
@@ -57,29 +58,6 @@ export function Badge({
   )
 }
 
-const statusConfig = {
-  funding: {
-    label: 'Funding',
-    variant: 'funding',
-    dotClassName: 'bg-brand-500',
-  },
-  verification: {
-    label: 'Verification',
-    variant: 'verification',
-    dotClassName: 'bg-info-500',
-  },
-  dispute: {
-    label: 'Dispute',
-    variant: 'dispute',
-    dotClassName: 'bg-danger-500',
-  },
-  completed: {
-    label: 'Completed',
-    variant: 'completed',
-    dotClassName: 'bg-success-500',
-  },
-}
-
 /**
  * Project lifecycle badge. Every status shares the same shape and rhythm;
  * only the semantic colour changes.
@@ -93,7 +71,7 @@ export function StatusBadge({
   dotClassName,
   className,
 }) {
-  const config = statusConfig[status] || statusConfig.funding
+  const config = getFundingStatusMeta(status)
 
   return (
     <Badge

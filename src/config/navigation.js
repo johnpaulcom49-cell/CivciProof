@@ -35,7 +35,7 @@ export const navigationGroups = [
         to: '/create-project',
         icon: CirclePlus,
         protected: true,
-        description: 'Publish a project and define its verification plan',
+        description: 'Prepare a project and define its verification plan',
       },
       {
         label: 'My Contributions',

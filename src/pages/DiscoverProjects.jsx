@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   Compass,
+  FilePenLine,
   FolderKanban,
   HandCoins,
   Info,
@@ -29,6 +30,7 @@ import {
   demoStats,
   searchDemoProjects,
 } from '@/data/demoProjects'
+import { listLocalProjects, subscribeToProjects } from '@/services/projects'
 import { formatInteger } from '@/utils/format'
 import { cn } from '@/utils/cn'
 
@@ -151,6 +153,11 @@ export function DiscoverProjects() {
   const [term, setTerm] = useState(query)
   const [category, setCategory] = useState('All')
   const [syncedQuery, setSyncedQuery] = useState(query)
+  const [localDrafts, setLocalDrafts] = useState(() => listLocalProjects())
+
+  useEffect(() => {
+    return subscribeToProjects(() => setLocalDrafts(listLocalProjects()))
+  }, [])
 
   if (query !== syncedQuery) {
     setSyncedQuery(query)
@@ -177,6 +184,16 @@ export function DiscoverProjects() {
         description="A preview of community infrastructure proposals across water, energy and public facilities. Every listing on this page is clearly labelled sample data for interface development."
         actions={
           <>
+            {localDrafts.length ? (
+              <Link
+                to="/create-project"
+                className={buttonStyles({ variant: 'outline', size: 'md' })}
+              >
+                <FilePenLine className="size-3.5" aria-hidden="true" />
+                {localDrafts.length} local draft
+                {localDrafts.length === 1 ? '' : 's'}
+              </Link>
+            ) : null}
             <Badge variant="lime" dot>
               Demo registry
             </Badge>
@@ -202,6 +219,32 @@ export function DiscoverProjects() {
           registry contract.
         </p>
       </Reveal>
+
+      {localDrafts.length ? (
+        <Reveal className="mb-5 flex flex-col gap-3 rounded-2xl border border-brand-100 bg-mint/60 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5">
+            <FilePenLine
+              className="mt-0.5 size-4 shrink-0 text-brand-700"
+              aria-hidden="true"
+            />
+            <p className="text-[0.72rem] leading-relaxed text-brand-800">
+              <span className="font-semibold">
+                {localDrafts.length} local draft
+                {localDrafts.length === 1 ? '' : 's'} saved in this browser.
+              </span>{' '}
+              Drafts are managed separately from the sample registry and are not
+              shown as on-chain projects.
+            </p>
+          </div>
+          <Link
+            to="/create-project"
+            className={buttonStyles({ variant: 'outline', size: 'sm' })}
+          >
+            Manage drafts
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </Link>
+        </Reveal>
+      ) : null}
 
       <div className="rounded-3xl border border-line bg-surface p-4 shadow-soft sm:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

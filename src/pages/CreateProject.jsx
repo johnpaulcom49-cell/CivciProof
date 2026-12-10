@@ -1,70 +1,185 @@
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
-  BadgeCheck,
-  CircleDollarSign,
-  ClipboardCheck,
-  FileSignature,
+  CalendarDays,
+  FilePenLine,
+  FolderOpen,
+  Info,
+  MapPin,
+  Plus,
   ShieldCheck,
-  Users,
+  Trash2,
   Wallet,
 } from 'lucide-react'
 import appConfig from '@/config/env'
-import { Badge } from '@/components/common/Badge'
+import { Badge, StatusBadge } from '@/components/common/Badge'
+import { Button, buttonStyles } from '@/components/common/Button'
 import { Card } from '@/components/common/Card'
-import { buttonStyles } from '@/components/common/Button'
+import { Modal } from '@/components/common/Modal'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { Reveal, StaggerGroup, StaggerItem } from '@/components/motion/MotionPrimitives'
+import { Reveal } from '@/components/motion/MotionPrimitives'
+import { ProjectWizard } from '@/components/projects/create/ProjectWizard'
+import { useNotifications } from '@/context/NotificationContext'
 import { useWallet } from '@/context/WalletContext'
-import { shortenAddress } from '@/utils/format'
+import {
+  deleteLocalProject,
+  getLocalProject,
+  listLocalProjects,
+  subscribeToProjects,
+} from '@/services/projects'
+import {
+  formatInteger,
+  formatRelativeTime,
+  shortenAddress,
+} from '@/utils/format'
 
-const stages = [
-  {
-    title: 'Describe the repair',
-    description:
-      'Set the location, category, cost target and the outcome the community expects.',
-    icon: FileSignature,
-  },
-  {
-    title: 'Name the contractor',
-    description:
-      'Provide the wallet address that will receive the release, not a platform-held balance.',
-    icon: CircleDollarSign,
-  },
-  {
-    title: 'Define verification',
-    description:
-      'Agree the conditions, evidence and reviewer group before collecting a single token.',
-    icon: ClipboardCheck,
-  },
-  {
-    title: 'Publish on-chain',
-    description:
-      'Deploy the project through the escrow contract so funding rules are public from day one.',
-    icon: BadgeCheck,
-  },
-]
+function DraftRow({ project, active, onDelete }) {
+  return (
+    <div
+      className={
+        active
+          ? 'rounded-2xl border border-brand-300 bg-mint/30 p-4 shadow-soft'
+          : 'rounded-2xl border border-line bg-surface p-4 shadow-soft transition hover:border-brand-200 hover:shadow-lift'
+      }
+    >
+      <div className="flex items-start gap-3">
+        <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-pine-900">
+          {project.image ? (
+            <img
+              src={project.image}
+              alt=""
+              className="size-full object-cover"
+            />
+          ) : (
+            <span className="grid size-full place-items-center text-white/45">
+              <FolderOpen className="size-5" aria-hidden="true" />
+            </span>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <StatusBadge status="draft" size="xs" />
+            {active ? (
+              <Badge variant="brand" size="xs">
+                Editing
+              </Badge>
+            ) : null}
+          </div>
+          <h3 className="mt-1.5 truncate text-sm font-semibold text-ink">
+            {project.name}
+          </h3>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.62rem] text-muted">
+            {project.community ? <span>{project.community}</span> : null}
+            {project.location ? (
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="size-2.5 text-faint" aria-hidden="true" />
+                {project.location}
+              </span>
+            ) : null}
+          </p>
+        </div>
+      </div>
 
-const requirements = [
-  'A specific infrastructure problem — not a general fundraising pitch',
-  'A funding target in tUSD8 with a clear use of funds',
-  'The contractor wallet address and scope of work',
-  'Release conditions that a reviewer can actually check',
-  'A named group of community verification members',
-]
+      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 text-[0.62rem]">
+        <div>
+          <p className="text-faint">Target</p>
+          <p className="mt-0.5 font-semibold text-ink-soft">
+            {formatInteger(project.target)} tUSD8
+          </p>
+        </div>
+        <div>
+          <p className="text-faint">Updated</p>
+          <p className="mt-0.5 font-semibold text-ink-soft">
+            {formatRelativeTime(project.updatedAt)}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <Link
+          to={`/create-project?draft=${project.id}`}
+          className={buttonStyles({ variant: 'primary', size: 'xs' })}
+        >
+          <FilePenLine className="size-3" aria-hidden="true" />
+          Continue
+        </Link>
+        <Link
+          to={`/projects/${project.id}`}
+          className={buttonStyles({ variant: 'outline', size: 'xs' })}
+        >
+          View
+        </Link>
+        <button
+          type="button"
+          onClick={() => onDelete(project)}
+          className={buttonStyles({
+            variant: 'ghost',
+            size: 'xs',
+            className:
+              'ml-auto text-danger-600 hover:bg-danger-50 hover:text-danger-600',
+          })}
+        >
+          <Trash2 className="size-3" aria-hidden="true" />
+          Delete
+        </button>
+      </div>
+    </div>
+  )
+}
 
 export function CreateProject() {
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
   const wallet = useWallet()
+  const { notify } = useNotifications()
+  const draftId = searchParams.get('draft')
+  const [drafts, setDrafts] = useState(() => listLocalProjects())
+  const [deleteTarget, setDeleteTarget] = useState(null)
+
+  useEffect(() => {
+    const sync = () => setDrafts(listLocalProjects())
+    sync()
+    return subscribeToProjects(sync)
+  }, [])
+
+  // Resolve on each render so a save or delete reflected in `drafts` cannot
+  // leave the edit route pointing at a stale record. The wizard is keyed by
+  // draft id, so unrelated list updates do not reset an in-progress edit.
+  const existingProject = draftId ? getLocalProject(draftId) : null
+
+  const handleDelete = () => {
+    if (!deleteTarget) return
+    try {
+      deleteLocalProject(deleteTarget.id)
+      setDrafts(listLocalProjects())
+      notify({
+        variant: 'info',
+        title: 'Local draft deleted',
+        description: `“${deleteTarget.name}” was removed from this browser. No on-chain record was affected.`,
+      })
+      if (draftId === deleteTarget.id) {
+        navigate('/create-project', { replace: true })
+      }
+      setDeleteTarget(null)
+    } catch (error) {
+      notify({
+        variant: 'error',
+        title: 'Could not delete the draft',
+        description: error?.message || 'Browser storage may be unavailable.',
+      })
+    }
+  }
 
   return (
     <PageContainer>
       <PageHeader
         eyebrow="Project workspace"
         title="Create a project"
-        description="Publish a community infrastructure project with transparent funding rules and a verification plan that residents can inspect before contributing."
+        description="Build a community infrastructure campaign from the first brief through funding, verification and evidence. The five-step wizard prepares every field the future registry and escrow contracts will need."
         meta={
-          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-[0.68rem] text-muted">
+          <span className="inline-flex flex-wrap items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-[0.68rem] text-muted">
             <Wallet className="size-3.5 text-brand-600" aria-hidden="true" />
             <span className="font-mono text-ink-soft">
               {shortenAddress(wallet.address, 6, 4)}
@@ -77,156 +192,189 @@ export function CreateProject() {
           </span>
         }
         actions={
-          <Badge variant="gold" dot>
-            Publishing · Stage 3
-          </Badge>
+          <>
+            <Badge variant="lime" dot>
+              Local drafts only
+            </Badge>
+            {draftId ? (
+              <Link
+                to="/create-project"
+                className={buttonStyles({ variant: 'outline', size: 'sm' })}
+              >
+                <Plus className="size-3.5" aria-hidden="true" />
+                New project
+              </Link>
+            ) : null}
+          </>
         }
       />
 
-      <Reveal className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <div className="overflow-hidden rounded-3xl border border-line bg-surface shadow-soft">
-          <div className="relative overflow-hidden bg-pine-950 p-6 text-white sm:p-8">
-            <div className="absolute inset-0 hero-glow opacity-70" aria-hidden="true" />
-            <div
-              className="absolute inset-0 bg-grid-fine opacity-40"
-              aria-hidden="true"
-            />
-            <div className="relative">
-              <Badge variant="darkBrand" dot>
-                Escrow deployment pending
-              </Badge>
-              <h2 className="mt-4 max-w-lg font-display text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">
-                Project publishing opens with the escrow contract.
-              </h2>
-              <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-white/50">
-                The foundation build establishes the wallet, network and design
-                system. The project form will activate once the escrow and
-                registry contracts are deployed — never against a simulated
-                contract.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid gap-px bg-line sm:grid-cols-2">
-            {stages.map((stage, index) => {
-              const Icon = stage.icon
-              return (
-                <div key={stage.title} className="bg-surface p-5 sm:p-6">
-                  <div className="flex items-center justify-between">
-                    <span className="grid size-9 place-items-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700">
-                      <Icon className="size-4" aria-hidden="true" />
-                    </span>
-                    <span className="font-mono text-[0.62rem] font-semibold text-faint">
-                      0{index + 1}
-                    </span>
-                  </div>
-                  <h3 className="mt-3.5 text-sm font-semibold text-ink">
-                    {stage.title}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                    {stage.description}
-                  </p>
-                </div>
-              )
-            })}
-          </div>
+      <Reveal className="mb-5 flex flex-col gap-3 rounded-2xl border border-lime-300/70 bg-lime-100/50 px-4 py-3.5 sm:flex-row sm:items-start">
+        <Info
+          className="mt-0.5 size-4 shrink-0 text-lime-600"
+          aria-hidden="true"
+        />
+        <div className="text-[0.72rem] leading-relaxed text-lime-600">
+          <p>
+            <span className="font-semibold">
+              This builder saves a browser-local draft.
+            </span>{' '}
+            No wallet prompt, transaction or on-chain deployment happens here.
+            Project details and evidence remain visible as a draft until the
+            registry contract is deployed and a real transaction succeeds.
+          </p>
         </div>
-
-        <Card className="flex flex-col p-5 sm:p-6" interactive>
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="type-eyebrow text-faint">Project brief</p>
-              <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
-                What you&apos;ll need
-              </h2>
-            </div>
-            <span className="grid size-9 place-items-center rounded-xl bg-mint text-brand-700">
-              <ClipboardCheck className="size-4" aria-hidden="true" />
-            </span>
-          </div>
-
-          <ul className="mt-4 space-y-3">
-            {requirements.map((requirement) => (
-              <li key={requirement} className="flex gap-2.5">
-                <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border border-brand-200 bg-mint">
-                  <ShieldCheck
-                    className="size-2.5 text-brand-700"
-                    aria-hidden="true"
-                  />
-                </span>
-                <span className="text-xs leading-relaxed text-ink-soft">
-                  {requirement}
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-5 flex gap-2.5 rounded-xl border border-lime-300/70 bg-lime-100/55 p-3.5">
-            <Users
-              className="mt-0.5 size-3.5 shrink-0 text-lime-600"
-              aria-hidden="true"
-            />
-            <p className="text-[0.67rem] leading-relaxed text-lime-600">
-              Verification is a community responsibility. A project should name
-              real reviewers and conditions — not rely on a single upload as
-              automatic proof.
-            </p>
-          </div>
-
-          <div className="mt-auto flex flex-wrap gap-2 pt-5">
-            <Link
-              to="/verification"
-              className={buttonStyles({ variant: 'outline', size: 'sm' })}
-            >
-              Verification guide
-              <ArrowRight className="size-3.5" aria-hidden="true" />
-            </Link>
-            <Link
-              to="/projects"
-              className={buttonStyles({ variant: 'ghost', size: 'sm' })}
-            >
-              Browse registry
-            </Link>
-          </div>
-        </Card>
       </Reveal>
 
-      <StaggerGroup as="section" className="mt-4 grid gap-3.5 sm:grid-cols-3">
-        {[
-          {
-            title: 'Funds go to a contract',
-            text: 'Contributors send tUSD8 to the project escrow, not to the creator.',
-            icon: ShieldCheck,
-          },
-          {
-            title: 'Release rules are public',
-            text: 'The verification plan and payout address are visible before funding starts.',
-            icon: FileSignature,
-          },
-          {
-            title: 'Every action is recorded',
-            text: 'Contributions, decisions and releases are written to QDay Aevum.',
-            icon: BadgeCheck,
-          },
-        ].map((item) => {
-          const Icon = item.icon
-          return (
-            <StaggerItem key={item.title} className="h-full">
-              <div className="flex h-full gap-3 rounded-2xl border border-line bg-surface p-4 shadow-soft transition-[border-color,box-shadow] duration-300 hover:border-brand-200 hover:shadow-lift">
+      {draftId && !existingProject ? (
+        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-warning-100 bg-warning-50 px-4 py-3.5">
+          <Info
+            className="mt-0.5 size-4 shrink-0 text-warning-500"
+            aria-hidden="true"
+          />
+          <p className="text-[0.72rem] leading-relaxed text-warning-600">
+            <span className="font-semibold">Draft not found.</span> There is no
+            local draft with that identifier in this browser. You can start a
+            new project below or choose one from the drafts list.
+          </p>
+        </div>
+      ) : null}
+
+      <ProjectWizard
+        key={draftId || 'new-project'}
+        existingProject={existingProject}
+      />
+
+      <section className="mt-9" aria-labelledby="local-drafts-heading">
+        <div className="mb-4 flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="type-eyebrow text-brand-700">Project management</p>
+            <h2
+              id="local-drafts-heading"
+              className="mt-1.5 font-display text-2xl font-bold tracking-[-0.03em] text-ink"
+            >
+              Your local drafts
+            </h2>
+            <p className="mt-1.5 max-w-2xl text-[0.78rem] leading-relaxed text-muted">
+              Drafts are stored in this browser only. Editing one resumes the
+              wizard, viewing it opens the project details page and deleting it
+              cannot affect any on-chain record because none exists yet.
+            </p>
+          </div>
+          <Badge variant={drafts.length ? 'brand' : 'neutral'} size="sm" dot>
+            {drafts.length} draft{drafts.length === 1 ? '' : 's'}
+          </Badge>
+        </div>
+
+        {drafts.length ? (
+          <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+            {drafts.map((project) => (
+              <DraftRow
+                key={project.id}
+                project={project}
+                active={project.id === draftId}
+                onDelete={setDeleteTarget}
+              />
+            ))}
+          </div>
+        ) : (
+          <Card className="flex flex-col items-start gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mint text-brand-700">
+                <FolderOpen className="size-4" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-ink">
+                  No local drafts yet
+                </p>
+                <p className="mt-1 text-[0.7rem] leading-relaxed text-muted">
+                  Complete the wizard and choose “Save local draft” to create
+                  the first browser-local project record.
+                </p>
+              </div>
+            </div>
+            <a
+              href="#project-wizard"
+              className={buttonStyles({ variant: 'outline', size: 'sm' })}
+            >
+              Go to the wizard
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </a>
+          </Card>
+        )}
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {[
+            {
+              icon: ShieldCheck,
+              title: 'Prepared for escrow',
+              text: 'The wizard produces the exact target, contractor, verifier, threshold and deadline arguments a future contract call will need.',
+            },
+            {
+              icon: CalendarDays,
+              title: 'Deadlines stay explicit',
+              text: 'Funding, verification and challenge windows are separate fields so they can be enforced independently on-chain.',
+            },
+            {
+              icon: FilePenLine,
+              title: 'Editable until published',
+              text: 'Every local draft can be reopened, revised or deleted without pretending a contract already exists.',
+            },
+          ].map((item) => {
+            const Icon = item.icon
+            return (
+              <div
+                key={item.title}
+                className="flex h-full gap-3 rounded-2xl border border-line bg-surface p-4 shadow-soft"
+              >
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-mint text-brand-700">
                   <Icon className="size-3.5" aria-hidden="true" />
                 </span>
                 <div>
                   <p className="text-xs font-semibold text-ink">{item.title}</p>
-                  <p className="mt-1 text-[0.68rem] leading-relaxed text-muted">
+                  <p className="mt-1 text-[0.66rem] leading-relaxed text-muted">
                     {item.text}
                   </p>
                 </div>
               </div>
-            </StaggerItem>
-          )
-        })}
-      </StaggerGroup>
+            )
+          })}
+        </div>
+      </section>
+
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete this local draft?"
+        description="This removes the draft and its local evidence references from this browser. It does not reverse any transaction, because no transaction was ever sent."
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDeleteTarget(null)}
+            >
+              Keep draft
+            </Button>
+            <Button variant="danger" size="sm" onClick={handleDelete}>
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              Delete draft
+            </Button>
+          </>
+        }
+      >
+        <div className="rounded-2xl border border-line bg-surface-raised p-4">
+          <p className="text-sm font-semibold text-ink">
+            {deleteTarget?.name || 'Untitled project'}
+          </p>
+          <p className="mt-1 text-[0.7rem] leading-relaxed text-muted">
+            {deleteTarget?.community
+              ? `${deleteTarget.community} · ${deleteTarget.location || 'Location not set'}`
+              : 'No community or location set.'}
+          </p>
+        </div>
+      </Modal>
     </PageContainer>
   )
 }
