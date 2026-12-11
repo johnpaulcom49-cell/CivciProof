@@ -849,6 +849,23 @@ export function ProjectDetails() {
                     Why can’t I fund this?
                   </button>
                 </>
+              ) : isBackend ? (
+                <>
+                  <Link
+                    to={`/create-project?edit=${project.id}`}
+                    className={buttonStyles({ variant: 'primary', size: 'md' })}
+                  >
+                    <FileText className="size-4" aria-hidden="true" />
+                    Edit saved project
+                  </Link>
+                  <a
+                    href="#verification-plan"
+                    className={buttonStyles({ variant: 'outline', size: 'md' })}
+                  >
+                    <ShieldCheck className="size-4" aria-hidden="true" />
+                    Verification plan
+                  </a>
+                </>
               ) : (
                 <>
                   <button

@@ -29,6 +29,8 @@ import {
   listLocalProjects,
   subscribeToProjects,
 } from '@/services/projects'
+import { isApiConfigured, projectsApi } from '@/services/api'
+import { mapApiProject } from '@/services/backendProjects'
 import {
   formatInteger,
   formatRelativeTime,
@@ -135,8 +137,29 @@ export function CreateProject() {
   const wallet = useWallet()
   const { notify } = useNotifications()
   const draftId = searchParams.get('draft')
+  const editId = searchParams.get('edit')
   const [drafts, setDrafts] = useState(() => listLocalProjects())
   const [deleteTarget, setDeleteTarget] = useState(null)
+  const [backendExisting, setBackendExisting] = useState(null)
+
+  // Load a PostgreSQL-backed project for editing (?edit=<slug-or-id>).
+  useEffect(() => {
+    if (!editId || !isApiConfigured) return undefined
+    let active = true
+    projectsApi
+      .get(editId)
+      .then((data) => {
+        if (active && data?.project) {
+          setBackendExisting({ id: editId, project: mapApiProject(data.project) })
+        }
+      })
+      .catch(() => {
+        if (active) setBackendExisting({ id: editId, project: null, error: true })
+      })
+    return () => {
+      active = false
+    }
+  }, [editId])
 
   useEffect(() => {
     const sync = () => setDrafts(listLocalProjects())
@@ -147,7 +170,14 @@ export function CreateProject() {
   // Resolve on each render so a save or delete reflected in `drafts` cannot
   // leave the edit route pointing at a stale record. The wizard is keyed by
   // draft id, so unrelated list updates do not reset an in-progress edit.
-  const existingProject = draftId ? getLocalProject(draftId) : null
+  const existingProject =
+    (draftId ? getLocalProject(draftId) : null) ||
+    (backendExisting?.id === editId ? backendExisting.project : null)
+  const showNotFound = draftId
+    ? !existingProject
+    : editId
+      ? Boolean(backendExisting?.error)
+      : false
 
   const handleDelete = () => {
     if (!deleteTarget) return
@@ -196,7 +226,7 @@ export function CreateProject() {
             <Badge variant="lime" dot>
               Local drafts only
             </Badge>
-            {draftId ? (
+            {draftId || editId ? (
               <Link
                 to="/create-project"
                 className={buttonStyles({ variant: 'outline', size: 'sm' })}
@@ -226,22 +256,28 @@ export function CreateProject() {
         </div>
       </Reveal>
 
-      {draftId && !existingProject ? (
+      {showNotFound ? (
         <div className="mb-5 flex items-start gap-3 rounded-2xl border border-warning-100 bg-warning-50 px-4 py-3.5">
           <Info
             className="mt-0.5 size-4 shrink-0 text-warning-500"
             aria-hidden="true"
           />
           <p className="text-[0.72rem] leading-relaxed text-warning-600">
-            <span className="font-semibold">Draft not found.</span> There is no
-            local draft with that identifier in this browser. You can start a
-            new project below or choose one from the drafts list.
+            <span className="font-semibold">
+              {editId ? 'Saved project not found.' : 'Draft not found.'}
+            </span>{' '}
+            {editId
+              ? 'No project with that identifier exists in the backend database (or the API is unreachable). You can start a new project below.'
+              : 'There is no local draft with that identifier in this browser. You can start a new project below or choose one from the drafts list.'}
           </p>
         </div>
       ) : null}
 
       <ProjectWizard
-        key={draftId || 'new-project'}
+        key={
+          draftId ||
+          (backendExisting?.project ? `backend-${editId}` : 'new-project')
+        }
         existingProject={existingProject}
       />
 

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -32,7 +33,9 @@ import {
   demoStats,
   featuredProject,
 } from '@/data/demoProjects'
-import { formatInteger } from '@/utils/format'
+import { formatInteger, formatTokenAmount } from '@/utils/format'
+import { useWallet } from '@/context/WalletContext'
+import { isApiConfigured, usersApi } from '@/services/api'
 
 const overallPercent = Math.round(
   (demoStats.totalContributed / demoStats.totalTarget) * 100,
@@ -234,6 +237,88 @@ function WelcomeHero() {
 }
 
 export function Dashboard() {
+  const wallet = useWallet()
+  const [overview, setOverview] = useState(null)
+
+  const backendUserId = wallet.backendUser?.id
+  useEffect(() => {
+    if (!isApiConfigured || !backendUserId) return undefined
+    let active = true
+    usersApi
+      .overview()
+      .then((data) => {
+        if (active) setOverview(data)
+      })
+      .catch(() => {
+        if (active) setOverview(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [backendUserId])
+
+  const live = Boolean(isApiConfigured && wallet.backendUser && overview)
+  const stats = live
+    ? [
+        {
+          label: 'My projects',
+          value: formatInteger(overview.totalProjectsCreated),
+          hint: 'Saved by your wallet in PostgreSQL',
+          icon: FolderKanban,
+        },
+        {
+          label: 'My confirmed contributions',
+          value: formatTokenAmount(
+            BigInt(overview.totalContributedBaseUnits || '0'),
+            { maximumFractionDigits: 2 },
+          ),
+          hint: `${overview.totalContributionsMade} verified tUSD8 contribution${
+            overview.totalContributionsMade === 1 ? '' : 's'
+          }`,
+          icon: HandCoins,
+          valueClassName: 'text-[1.55rem]',
+        },
+        {
+          label: 'Awaiting verification',
+          value: formatInteger(overview.projectsAwaitingVerification),
+          hint: 'Projects awaiting review involving you',
+          icon: ShieldCheck,
+        },
+        {
+          label: 'Successfully completed',
+          value: formatInteger(overview.completedProjects),
+          hint: 'Your projects completed on-chain',
+          icon: BadgeCheck,
+        },
+      ]
+    : [
+        {
+          label: 'Total community projects',
+          value: formatInteger(demoStats.totalProjects),
+          hint: 'Across four sample communities',
+          icon: FolderKanban,
+        },
+        {
+          label: 'Total funds contributed',
+          value: formatInteger(demoStats.totalContributed),
+          hint: 'tUSD8 across all sample projects',
+          icon: HandCoins,
+          valueClassName: 'text-[1.55rem]',
+        },
+        {
+          label: 'Awaiting verification',
+          value: formatInteger(demoStats.awaitingVerification),
+          hint: 'Solar streetlights ready for review',
+          icon: ShieldCheck,
+        },
+        {
+          label: 'Successfully completed',
+          value: formatInteger(demoStats.completed),
+          hint: 'Health centre electricity restored',
+          icon: BadgeCheck,
+        },
+      ]
+
   return (
     <PageContainer>
       <DemoNotice />
@@ -241,59 +326,38 @@ export function Dashboard() {
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <p className="type-eyebrow text-brand-700">Community overview</p>
-          <Badge variant="lime" size="xs" dot>
-            Demo data
+          <p className="type-eyebrow text-brand-700">
+            {live ? 'Your activity' : 'Community overview'}
+          </p>
+          <Badge variant={live ? 'success' : 'lime'} size="xs" dot>
+            {live ? 'Live · PostgreSQL' : 'Demo data'}
           </Badge>
         </div>
         <p className="text-[0.68rem] text-muted">
-          Illustrative totals for visual development.
+          {live
+            ? 'Real totals for your signed-in wallet from the backend database.'
+            : 'Illustrative totals for visual development.'}
         </p>
       </div>
 
       <StaggerGroup
         as="section"
         className="mt-3 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
-        aria-label="Demo community metrics"
+        aria-label={live ? 'Your CivicProof metrics' : 'Demo community metrics'}
         stagger={0.06}
       >
-        <StaggerItem className="h-full">
-          <StatCard
-            label="Total community projects"
-            value={formatInteger(demoStats.totalProjects)}
-            hint="Across four sample communities"
-            icon={FolderKanban}
-            className="h-full"
-          />
-        </StaggerItem>
-        <StaggerItem className="h-full">
-          <StatCard
-            label="Total funds contributed"
-            value={formatInteger(demoStats.totalContributed)}
-            hint="tUSD8 across all sample projects"
-            icon={HandCoins}
-            className="h-full"
-            valueClassName="text-[1.55rem]"
-          />
-        </StaggerItem>
-        <StaggerItem className="h-full">
-          <StatCard
-            label="Awaiting verification"
-            value={formatInteger(demoStats.awaitingVerification)}
-            hint="Solar streetlights ready for review"
-            icon={ShieldCheck}
-            className="h-full"
-          />
-        </StaggerItem>
-        <StaggerItem className="h-full">
-          <StatCard
-            label="Successfully completed"
-            value={formatInteger(demoStats.completed)}
-            hint="Health centre electricity restored"
-            icon={BadgeCheck}
-            className="h-full"
-          />
-        </StaggerItem>
+        {stats.map((stat) => (
+          <StaggerItem key={stat.label} className="h-full">
+            <StatCard
+              label={stat.label}
+              value={stat.value}
+              hint={stat.hint}
+              icon={stat.icon}
+              className="h-full"
+              valueClassName={stat.valueClassName}
+            />
+          </StaggerItem>
+        ))}
       </StaggerGroup>
 
       <Reveal className="mt-8">

@@ -23,6 +23,9 @@ import { Skeleton } from '@/components/common/Spinner'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { TokenTransfer } from '@/components/wallet/TokenTransfer'
+import { FormField, Input, Textarea } from '@/components/common/FormField'
+import { useNotifications } from '@/context/NotificationContext'
+import { isApiConfigured, usersApi } from '@/services/api'
 import { useNetwork } from '@/context/NetworkContext'
 import { useWallet } from '@/context/WalletContext'
 import { explorerAddressUrl } from '@/services/chain'
@@ -70,9 +73,125 @@ function SettingRow({ label, value, copyValue, link, mono = true, hint }) {
   )
 }
 
+/**
+ * Backend profile (PostgreSQL) for the signed-in wallet. Rendered keyed by
+ * the user record so form state always starts from stored values.
+ * Only shown when the API is configured in this build.
+ */
+function BackendProfileCard() {
+  const wallet = useWallet()
+  const { notify } = useNotifications()
+  const user = wallet.backendUser
+  const [form, setForm] = useState({
+    username: user?.username || '',
+    fullName: user?.fullName || '',
+    email: user?.email || '',
+    avatar: user?.avatar || '',
+    location: user?.location || '',
+    bio: user?.bio || '',
+  })
+  const [saving, setSaving] = useState(false)
+
+  const set = (field) => (event) =>
+    setForm((current) => ({ ...current, [field]: event.target.value }))
+
+  const save = async (event) => {
+    event.preventDefault()
+    setSaving(true)
+    try {
+      // Omit untouched optional fields: empty strings would fail the API's
+      // min-length validation for username/email/etc.
+      const payload = Object.fromEntries(
+        Object.entries(form).filter(([, value]) => value !== ''),
+      )
+      await usersApi.updateMe(payload)
+      notify({
+        variant: 'success',
+        title: 'Profile saved',
+        description:
+          'Your profile is stored in PostgreSQL and will be here after refresh, logout and server restarts.',
+      })
+    } catch (error) {
+      notify({
+        variant: 'error',
+        title: 'Profile not saved',
+        description: error?.message || 'The backend could not save your profile.',
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Card className="mt-4 p-5 sm:p-6" interactive>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="type-eyebrow text-faint">Backend account</p>
+          <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
+            Wallet profile
+          </h2>
+          <p className="mt-1 text-[0.7rem] leading-relaxed text-muted">
+            Stored in PostgreSQL for wallet{' '}
+            <span className="font-mono">{shortenAddress(user.walletAddress, 8, 6)}</span>
+            {' '}· role {user.role}
+          </p>
+        </div>
+        <Badge variant={user.isVerified ? 'success' : 'lime'} size="sm" dot>
+          {user.isVerified ? 'Verified' : 'Standard user'}
+        </Badge>
+      </div>
+      <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={save}>
+        <FormField label="Username">
+          {({ id, ...aria }) => (
+            <Input id={id} {...aria} value={form.username} onChange={set('username')} placeholder="e.g. borehole_steward" />
+          )}
+        </FormField>
+        <FormField label="Full name">
+          {({ id, ...aria }) => (
+            <Input id={id} {...aria} value={form.fullName} onChange={set('fullName')} placeholder="Your name" />
+          )}
+        </FormField>
+        <FormField label="Email (optional)">
+          {({ id, ...aria }) => (
+            <Input id={id} {...aria} type="email" value={form.email} onChange={set('email')} placeholder="you@example.org" />
+          )}
+        </FormField>
+        <FormField label="Location">
+          {({ id, ...aria }) => (
+            <Input id={id} {...aria} value={form.location} onChange={set('location')} placeholder="County / city" />
+          )}
+        </FormField>
+        <div className="sm:col-span-2">
+          <FormField label="Avatar URL (optional)">
+            {({ id, ...aria }) => (
+              <Input id={id} {...aria} value={form.avatar} onChange={set('avatar')} placeholder="https://…" />
+            )}
+          </FormField>
+        </div>
+        <div className="sm:col-span-2">
+          <FormField label="Bio">
+            {({ id, ...aria }) => (
+              <Textarea id={id} {...aria} rows={3} maxLength={500} value={form.bio} onChange={set('bio')} placeholder="Community role, focus area…" />
+            )}
+          </FormField>
+        </div>
+        <div className="flex items-center gap-3 sm:col-span-2">
+          <Button type="submit" size="sm" loading={saving}>
+            Save profile
+          </Button>
+          <span className="text-[0.62rem] text-faint">
+            Privileged roles are never self-assigned here.
+          </span>
+        </div>
+      </form>
+    </Card>
+  )
+}
+
 export function Settings() {
   const wallet = useWallet()
   const network = useNetwork()
+  const { notify } = useNotifications()
   const [switching, setSwitching] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
@@ -416,6 +535,49 @@ export function Settings() {
           )}
         </Card>
       </div>
+
+      {isApiConfigured && wallet.backendUser ? (
+        <BackendProfileCard
+          key={`${wallet.backendUser.id}-${wallet.backendUser.updatedAt}`}
+        />
+      ) : isApiConfigured && wallet.isConnected ? (
+        <Card className="mt-4 p-5 sm:p-6" interactive>
+          <p className="type-eyebrow text-faint">Backend account</p>
+          <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.03em] text-ink">
+            Sign in to save your profile
+          </h2>
+          <p className="mt-1 max-w-lg text-[0.7rem] leading-relaxed text-muted">
+            Sign one message with your wallet to create your backend account.
+            Your profile, projects and notifications then persist in
+            PostgreSQL across refreshes and restarts.
+          </p>
+          <Button
+            className="mt-4"
+            size="sm"
+            loading={wallet.backendStatus === 'pending'}
+            onClick={async () => {
+              try {
+                await wallet.signInToBackend(wallet.address)
+                notify({
+                  variant: 'success',
+                  title: 'Signed in to CivicProof backend',
+                  description: 'Your wallet profile can now be saved to PostgreSQL.',
+                })
+              } catch (error) {
+                notify({
+                  variant: 'error',
+                  title: 'Backend sign-in failed',
+                  description:
+                    error?.message ||
+                    'The signature was declined or the backend is unreachable.',
+                })
+              }
+            }}
+          >
+            Sign in with wallet
+          </Button>
+        </Card>
+      ) : null}
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-5 sm:p-6">

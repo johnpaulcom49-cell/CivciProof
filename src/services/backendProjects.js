@@ -22,6 +22,7 @@ export function mapApiProject(project) {
   return {
     id: project.slug || project.id,
     backendId: project.id,
+    backendProjectId: project.id,
     name: project.title,
     summary: String(project.description || '').slice(0, 180),
     description: project.description || '',
